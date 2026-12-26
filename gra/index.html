@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>Nokturn 2057 demo 3D</title>
+<meta name="claude:search" content="Krótkie grywalne demo gry akcji 2D, w którym ulica i postacie powstały w Blenderze, a ruch pochodzi z nagrań prawdziwych ludzi. Gracz biegnie w deszczu przez cztery poziomy miasta roku 2057 (ulica, aleja pod torami, dachy, nabrzeże), połączone trzema różnymi ujęciami z obrotem kamery o 90 stopni: róg ulicy, schody w górę i schody w dół, walczy ostrzami i wiązką energii, wyrzuca wrogów w powietrze, zawisa w powietrznych kombinacjach, łączy ciosy w dwanaście ruchów i kombinacji, po każdej fali wybiera jedno z trzech wspomnień (perków), blokuje i na końcu poziomów mierzy się z Egzekutorami. Na początku jest film wstępny. Czarno-biały styl noir z kolorem tylko w energii i zagrożeniu. Inne nazwy: side-scroller, slasher, 2.5D.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Big+Shoulders+Display:wght@800&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#000;color:#fff;font:500 18px/1.3 "Barlow Condensed","Arial Narrow",sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;-webkit-user-select:none;user-select:none}
+h1,h2,#cb{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;margin:0;line-height:.95}
+button{font:600 18px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;background:#000;border:2px solid #fff;padding:12px 18px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#fff;color:#000}button:focus-visible{outline:3px solid #00d2ff;outline-offset:3px}
+button.gl{background:#fff;color:#000}button.gl:hover{background:#d9fbff}
+main{position:relative;overflow:hidden}
+#g{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stan{position:absolute;left:18px;top:16px;width:min(300px,42vw);display:grid;gap:5px;pointer-events:none}
+.p{height:14px;background:#000;border:2px solid #fff;padding:2px}.p i{display:block;height:100%;background:#fff}.p+.p{height:10px;width:72%}.p+.p i{background:#00d2ff}
+#cel{background:#000;justify-self:start;padding:3px 9px;margin:3px 0 0}
+#cb{position:absolute;right:18px;top:74px;font-size:44px;pointer-events:none;display:grid;justify-items:end;gap:4px}#cb span{background:#000;padding:4px 12px 6px}#cb span:empty{display:none}
+#cb div{background:#000;padding:6px 12px 9px;font-size:30px;color:#00d2ff;min-width:150px;text-align:right}#cb div:has(b:empty){display:none}#cb i{display:block;height:5px;background:#00d2ff;margin:6px 0 0 auto}
+#pk{display:flex;gap:6px;margin-top:3px}#pk svg{width:34px;height:34px;background:#000;border:2px solid #fff;padding:3px}
+svg{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:square;stroke-linejoin:miter}svg .c{stroke:#00d2ff}
+.nak{position:absolute;inset:0;background:rgba(0,0,0,.84);z-index:4;overflow:auto;padding:max(18px,3vh) clamp(16px,4vw,48px);display:grid;align-content:safe center;justify-items:center;gap:16px}
+.nak h2{font-size:clamp(34px,5vw,60px);text-align:center}.nak>p{margin:0;text-align:center;max-width:46ch}
+#ka{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:min(960px,100%)}
+#ka button{display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;justify-items:start;text-align:left;padding:18px;line-height:1.25;white-space:normal}
+#ka svg{width:64px;height:64px}#ka b{font:800 32px/1 "Big Shoulders Display","Arial Narrow",sans-serif}#ka span{font-weight:500;font-size:19px}#ka small{font-size:16px;opacity:.75}
+#ka button:hover svg .c,#ka button:focus-visible svg .c{stroke:#0087a8}
+#ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:0 36px;width:min(1000px,100%);margin:0;padding:0;list-style:none}
+#ks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:6px 0;border-top:2px solid #444}#ko h2{font-size:clamp(32px,4vw,46px)}#ko{gap:12px}#ks b{font-size:20px;font-weight:600}#ks span{grid-column:1/-1;color:#cfcfcf;font-size:17px}#ks .ok b::after{content:" ✓";color:#00d2ff}
+kbd{font:600 16px/1 "Barlow Condensed","Arial Narrow",sans-serif;display:inline-block;border:2px solid #fff;padding:4px 7px;margin:2px 0 2px 4px;background:#000;color:#fff}kbd.n{border-color:transparent;padding-inline:0;color:#cfcfcf}
+#kp{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;width:min(1000px,100%)}#kp div{display:flex;gap:10px;align-items:center;max-width:300px;font-size:17px}#kp svg{width:40px;height:40px;flex:none}#kp b{display:block;font-weight:600}
+#men{position:absolute;right:18px;top:14px;display:flex;gap:8px}
+#op{position:absolute;right:18px;top:68px;background:#000;border:2px solid #fff;padding:14px 16px;display:grid;gap:12px;width:min(300px,calc(100% - 36px));max-height:calc(100% - 80px);overflow:auto;overscroll-behavior:contain;z-index:3}
+#op label,#pz{display:grid;gap:6px}input{accent-color:#00d2ff;width:100%;height:28px}
+#ek{position:absolute;inset:0;display:grid;place-items:center;background:#000;z-index:5}
+#ek video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#ty{position:absolute;inset:0;background:#000 url(tytul.jpg) center/cover}
+#tx{position:absolute;left:clamp(18px,5vw,64px);bottom:clamp(20px,6vh,56px);display:grid;gap:14px;justify-items:start;max-width:min(560px,calc(100% - 36px))}
+#tx h1{font-size:clamp(50px,9vw,108px);background:#000;padding:.06em .16em .1em}
+#tx p{margin:0;background:#000;padding:6px 12px;font-size:20px}
+#tx div,#pa div{display:flex;flex-wrap:wrap;gap:10px}
+#lad{width:min(320px,70vw);height:10px;border:2px solid #fff;background:#000;padding:1px}#pas{display:block;height:100%;width:0;background:#00d2ff}
+#dal{position:absolute;right:18px;bottom:18px}
+#vp{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+.pas{position:absolute;left:0;right:0;height:8.5%;background:#000;z-index:2;transition:transform .7s cubic-bezier(.2,.8,.2,1);pointer-events:none}#pg{top:0;transform:translateY(-101%)}#pd{bottom:0;transform:translateY(101%)}.kino #pg,.kino #pd{transform:none}
+#stan,#men,#cb{transition:opacity .35s}.kino #stan,.kino #men,.kino #cb{opacity:0;pointer-events:none}
+#nz{position:absolute;left:clamp(18px,5vw,64px);bottom:2.5%;z-index:2;margin:0;font:800 clamp(30px,4.6vw,66px)/.95 "Big Shoulders Display","Arial Narrow",sans-serif;background:#000;padding:.08em .18em .12em;pointer-events:none;clip-path:inset(0 100% 0 0);transition:clip-path .55s cubic-bezier(.2,.8,.2,1)}#nz.on{clip-path:inset(0)}
+@media(prefers-reduced-motion:reduce){.pas,#nz{transition:none}}
+#pa{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:rgba(0,0,0,.72);padding:20px;z-index:4}
+#pa h2{font-size:clamp(38px,6vw,72px)}#pa p{margin:0;font-size:21px;max-width:34ch}
+footer{padding:9px 18px;font-size:17px;color:#cfcfcf;display:flex;flex-wrap:wrap;gap:2px 16px}footer b{color:#fff;font-weight:600}
+#dot{display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px}#dot button{padding:0 2px;height:54px;font-size:17px;touch-action:none}#dot .on{background:#fff;color:#000}
+@media(pointer:coarse){footer{display:none}#dot{display:grid}}
+@media(max-width:640px),(max-height:480px){#ka svg{width:44px;height:44px}#ka b{font-size:25px}#ka span{font-size:17px}#ka button{padding:12px;gap:6px}#ka small{display:none}}
+@media(max-width:640px){#ks li{grid-template-columns:minmax(0,1fr)}#ks li div{grid-row:3;margin-left:-4px}#ka{grid-template-columns:minmax(0,1fr)}#ka button{grid-template:auto 1fr/44px minmax(0,1fr);gap:2px 14px}#ka svg{grid-row:1/3}}
+@media(max-width:600px){#cb{font-size:32px;top:66px}#cb div{font-size:22px;min-width:110px;padding:4px 8px 7px}#men button{padding:10px 12px}}
+</style></head><body>
+<main>
+<canvas id="g" aria-label="Pole gry"></canvas>
+<video id="vp" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video><div class="pas" id="pg"></div><div class="pas" id="pd"></div><p id="nz"></p>
+<div id="stan"><div class="p"><i id="hp"></i></div><div class="p"><i id="en"></i></div><p id="cel"></p><div id="pk"></div></div>
+<div id="cb" hidden><span id="cc"></span><div><b id="rn"></b><i id="rb"></i></div></div>
+<div id="men"><button id="kb" aria-expanded="false">Ciosy</button><button id="bo" aria-expanded="false">Ustawienia</button></div>
+<div id="op" hidden><label>Głębia paralaksy<input id="gl" type="range" min="0" max="1.6" step=".05" value="1"></label><button id="ci">Wycisz dźwięk</button><button id="fi">Obejrzyj film</button><div id="pz" role="group" aria-labelledby="pl"><span id="pl">Zobacz przejście</span><button>Róg ulicy</button><button>Schody na dachy</button><button>Schody na nabrzeże</button></div><button id="od">Zacznij od nowa</button></div>
+<div id="wy" class="nak" hidden role="dialog" aria-labelledby="wh"><h2 id="wh">Wraca wspomnienie</h2><p>Wybierz jedno. Zostanie z tobą do końca gry.</p><div id="ka"></div></div>
+<div id="ko" class="nak" hidden role="dialog" aria-labelledby="kh"><h2 id="kh">Ciosy i kombinacje</h2><ul id="ks"></ul><div id="kp"></div><button id="kz" class="gl">Wróć do gry</button></div>
+<div id="pa" hidden><h2 id="ph"></h2><p id="pp"></p><div><button id="pb" class="gl"></button></div></div>
+<div id="ek"><div id="ty"></div><video id="vi" src="film.mp4" playsinline preload="auto" hidden></video>
+<div id="tx"><h1>Nokturn 2057</h1><p>Demo czterech poziomów. Modele z Blendera, ruch nagrany na żywych ludziach.</p><div id="lad"><i id="pas"></i></div><div id="st" hidden><button id="s1" class="gl">Zacznij od filmu</button><button id="s2">Od razu do walki</button></div></div>
+<button id="dal" hidden>Pomiń film</button></div>
+</main>
+<div id="dol"><footer><span><b>A D</b> bieg</span><span><b>Shift</b> spacer</span><span><b>W</b> skok, salto</span><span><b>J</b> cios</span><span><b>U</b> podrzut, w powietrzu zrzut</span><span><b>K</b> wiązka</span><span><b>L</b> blok, z kierunkiem unik</span><span><b>T</b> ukłon</span><span><b>C</b> lista kombinacji</span></footer>
+<div id="dot"><button data-k="l">Lewo</button><button data-k="p">Prawo</button><button data-k="d">Zejdź</button><button data-k="skok">Skok</button><button data-k="unik">Unik</button><button data-k="b">Blok</button><button data-k="wiazka">Wiązka</button><button data-k="ciezki">Podrzut</button><button data-k="cios" style="grid-column:span 2">Cios</button></div></div>
+<script src="postacie.js"></script><script src="gra.js"></script><script src="ui.js"></script>
+</body></html>
