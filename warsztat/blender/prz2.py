@@ -64,11 +64,19 @@ def scena2(smp,w,h):
         if (KT=='P2' and T is T4) or (KT=='P3' and T is TT): continue
         for u in L: p=T@V((u+1.1,2.2 if T is TT else 2.4,0)); o=snop(0,0,5.6,2.6); o.location=(p.x,p.y,p.z+2.8)
     dz=(66,Y3-2,520,5,(26,22,14)) if KT=='P2' else (X4,Y3+8,520,5,(26,34,14)); deszcz(*dz,.05); S=sun((-.72,.4,-.62),5.6); W_=wypelnienie(); K=kroki2(); print('KROKI',json.dumps([next(i for i,a in enumerate(ME) if a['t']>=t)/30 for t,*_ in K])); return s,dict(ob=ob,S=S,W=W_,K=[(a,b,c_) for a,b,c_,sc in K if not sc],kol=kol)
+STARE=os.environ.get('STARE')   # katalog gotowych klatek: liczy się tylko prostokąt wokół bohatera, reszta zostaje
+def wycinek(s,Z):
+    from bpy_extras.object_utils import world_to_camera_view as wk
+    bpy.context.view_layer.update(); o=Z['ob'].m[0][0]; P=[wk(s,s.camera,v.co) for v in list(o.data.vertices)[::23]]; x0,x1,y0,y1=min(p.x for p in P),max(p.x for p in P),min(p.y for p in P),max(p.y for p in P); a,b=x1-x0,y1-y0
+    r=s.render; r.use_border=r.use_crop_to_border=True; r.border_min_x=max(0,x0-a*.35-.02); r.border_max_x=min(1,x1+a*.35+.02); r.border_min_y=max(0,y0-b*1.15); r.border_max_y=min(1,y1+b*.12+.01)
+def wklej(s,f,out):
+    import cv2
+    r=s.render; n=f'{out}/{f:04d}.png'; k=cv2.imread(n); t=cv2.imread(f'{STARE}/{f:04d}.png'); h,w=t.shape[:2]; X=round(r.border_min_x*w); Y=h-round(r.border_min_y*h)-k.shape[0]; X=min(X,w-k.shape[1]); Y=max(0,Y); t[Y:Y+k.shape[0],X:X+k.shape[1]]=k; cv2.imwrite(n,t)
 def klatka2(s,Z,f,out):
     th,k=ustaw(f); tau=ME[f]['t']; t=f/FPS; Z['ob'].klatka(f); R_=M.Rotation(th,3,'Z'); pada(t*.75+3)
     for inp,v in NODY: inp.default_value=R_@v
     u=sm(.8,TK-1.2,t); a,b=((WY[2],WY[3]) if KT=='P2' else (WY[3],WY[4])); Z['S'].rotation_euler=(R_@V((-.72,.4,-.62))).to_track_quat('-Z','Y').to_euler(); Z['W'].data.energy=a+(b-a)*u; Z['W'].rotation_euler=(R_@V((.1,.85,-.5))).to_track_quat('-Z','Y').to_euler()
-    przed=set(D.objects); ptaki2(tau); bryzgi(tau,Z['K']); bez_swiatla(); s.render.filepath=f'{out}/{f:04d}.png'; q=time.time(); bpy.ops.render.render(write_still=True); print('KL',f,round(time.time()-q,1),flush=True); U2.czysc(set(D.objects)-przed)
+    przed=set(D.objects); ptaki2(tau); bryzgi(tau,Z['K']); bez_swiatla(); s.render.filepath=f'{out}/{f:04d}.png'; q=time.time(); STARE and wycinek(s,Z); bpy.ops.render.render(write_still=True); STARE and wklej(s,f,out); print('KL',f,round(time.time()-q,1),flush=True); U2.czysc(set(D.objects)-przed)
 if __name__=='__main__':
     out=sys.argv[2]; os.makedirs(out,exist_ok=True); q=sys.argv[3]; w=int(sys.argv[4]) if len(sys.argv)>4 else 1600; fr=list(range(*map(int,q.split(':')))) if ':' in q else [int(x) for x in q.split(',')]; fr=[f for f in fr if f<NF and not os.path.exists(f'{out}/{f:04d}.png')]
     if fr:

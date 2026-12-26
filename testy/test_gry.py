@@ -12,7 +12,7 @@ try:
         g.evaluate("()=>{petla=()=>{}}")   # pętla stoi, czas liczy test
         for i in range(N):
             r=g.evaluate("""()=>{graj();demo=1;let i=0,leczen=0;const etapy=[];
-              for(;i<60*600&&tryb=='gra';i++){krok(1/60);
+              for(;i<60*900&&tryb=='gra';i++){krok(1/60);
                 if(stan.auto&&!stan.auto.po&&stan.pl.x>=ROG&&stan.pl.on&&stan.pl.a=='bieg'){etapy.push(PO.n||'Ulica');druga(0)}
                 if(tryb=='gra'&&stan.pl.hp<25){stan.pl.hp=60;leczen++}
                 if(!isFinite(stan.pl.c.J[4][2]))return {blad:'NaN w szkielecie'};

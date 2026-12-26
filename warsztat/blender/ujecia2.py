@@ -5,6 +5,7 @@ def model(k):
 def mats():
     r=[]
     for i,(e,a,b,c) in enumerate(MO_['mat']):
+        if e and a==b==c and a<1: r.append(emit(f'e{i}',.033 if a<.3 else .42,1,0)); continue   # szkło okularów
         if e: r.append(emit(f'e{i}',{0:(0,.42,1),.85:(.55,.95,1)}.get(a,(1,.02,.07)) if a!=1 or b<.5 else (1,1,1),1.5,0))
         else: r.append(toon(f'm{i}',a,spec=.3 if b>1 else 0))
     return r

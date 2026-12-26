@@ -5,6 +5,7 @@ def model(k):
 def mats():
     r=[]
     for i,(e,a,b,c) in enumerate(MO_['mat']):
+        if e and a==b==c and a<1: r.append(emit(f'e{i}',.033 if a<.3 else .42,1,0)); continue   # szkło okularów
         if e: r.append(emit(f'e{i}',{0:(0,.42,1),.85:(.55,.95,1)}.get(a,(1,.02,.07)) if a!=1 or b<.5 else (1,1,1),1.5,0))
         else: r.append(toon(f'm{i}',a,spec=.3 if b>1 else 0))
     return r
@@ -54,6 +55,15 @@ def fB(fr,out,w,h,smp):
         T=f/24; pada(T); ob.klatka(f); before=set(D.objects); u=ease(min(1,max(0,(T-1.12)/.2)))
         if u>0: point((Q[0]+.35,Q[1],1.6),75*u*(1+2.2*max(0,1-abs(T-1.35)*4)),(.1,.5,1))
         point((Q[0],Q[1],.25),16+5*sin(T*9),(.1,.5,1)); e=T/3.4; cam((-3.9+1.15*e,-3.75+.25*e,.5+.12*e),(4.5,-1.55,1.95),25); rend(s,out,f); czysc(set(D.objects)-before)
+def fT(fr,out,w,h,smp):
+    """okładka: ta sama ulica, bohater bliżej i bokiem, żeby było widać okulary, szyny egzoszkieletu i ostrza wychodzące z prowadnic"""
+    ME=json.load(open('aT/meta.json')); FOG.update(a=16,b=120,c=.5); reset(); materialy(); s=setup(w,h,smp); sky(.5,.2); ulica(4,-14,60,False); naprzeciw(); ksiezyc((300,12,78),50,7,'x'); AK=swiatla(rim=(-.8,.42,-.4),front=(-.75,-.6,-.45),k=1,env=(-.78,.3,-.5),e=5.4); Q=(1.2,-2.6)
+    bh=D.collections.new('bohater'); s.collection.children.link(bh)
+    for d,e in KL_: o=sun(d,e); lacz(o,bh); o.light_linking.blocker_collection=bh   # domy nie rzucają cienia na bohatera
+    ob=Obsada('aT',ME[0],AK); b0=ob.m[0][0]; AK.objects.unlink(b0); bh.objects.link(b0); cam((0,-9,1),(0,0,1))
+    for f in fr:
+        pada(2.05); ob.klatka(f); point((Q[0]+.9,Q[1]+.5,1.5),34,(.1,.5,1)); cam(*KAMT); rend(s,out,f)
+KL_=[((-.35,.75,-.45),2.6),((-.7,-.25,-.5),7)]; KAMT=((-1.0,-4.3,.8),(3.0,-1.5,1.6),29)
 def rend(s,out,f): bez_swiatla(); s.render.filepath=f'{out}/{f:04d}.png'; a=time.time(); bpy.ops.render.render(write_still=True); print('KL',f,round(time.time()-a,1),flush=True)
 if __name__=='__main__':
-    o=sys.argv[2]; os.makedirs(o,exist_ok=True); q=sys.argv[3]; fr=list(range(*map(int,q.split(':')))) if ':' in q else [int(x) for x in q.split(',')]; fr=[f for f in fr if not os.path.exists(f'{o}/{f:04d}.png')]; {'A':fA,'B':fB}[sys.argv[1]](fr,o,1920,816,int(sys.argv[4]) if len(sys.argv)>4 else 6)
+    o=sys.argv[2]; os.makedirs(o,exist_ok=True); q=sys.argv[3]; fr=list(range(*map(int,q.split(':')))) if ':' in q else [int(x) for x in q.split(',')]; fr=[f for f in fr if not os.path.exists(f'{o}/{f:04d}.png')]; {'A':fA,'B':fB,'T':fT}[sys.argv[1]](fr,o,int(os.environ.get('SZ',1920)),int(os.environ.get('SZ',1920))*816//1920,int(sys.argv[4]) if len(sys.argv)>4 else 6)

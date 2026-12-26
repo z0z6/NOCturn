@@ -11,7 +11,7 @@ for i,f in enumerate(F):
     if f.startswith('fA') and i-148 in(72,): a=255-a   # jedna klatka negatywu przy uderzeniu
     p.stdin.write(a.tobytes())
 ft=sorted(glob.glob('/usr/share/fonts/**/*ondensed-Bold.ttf',recursive=True)+glob.glob('/usr/share/fonts/**/*Sans*Bold.ttf',recursive=True))[0]
-im=Image.new('RGB',(W,H),'white'); d=ImageDraw.Draw(im); f1=ImageFont.truetype(ft,112); d.text((W/2,H/2),'NOKTURN 2057',font=f1,fill='black',anchor='mm'); t=np.array(im)[...,::-1]
+im=Image.new('RGB',(W,H),'white'); d=ImageDraw.Draw(im); f1=ImageFont.truetype(ft,150); d.text((W/2,H/2),'NOCturn',font=f1,fill='black',anchor='mm'); t=np.array(im)[...,::-1]
 for i in range(40):
     a=t if i<2 else 255-t
     if i>30: a=(a*max(0,1-(i-30)/9)).astype(np.uint8)

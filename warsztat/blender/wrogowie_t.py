@@ -59,7 +59,7 @@ def polbuty(j,W,ton=.035):
         S.loft([(o(.146,0,.0405),.0452,.0252,X),(o(.1505,0,.04),.0446,.0248,X)],18,False)
     U.make('but2',toon('skoran',ton),W,.007,3); P.make('podeszwa',toon('podeszwan',.2),W,shade=False); S.make('sznurowki',toon('sznurn',.16),W)
 # ---------------------------------------------------------------- fedora
-def fedora(W,c,R,s=1,pochyl=.1,ton=.085):
+def fedora(W,c,R,s=1,pochyl=.1,ton=.085,wst=.012):
     """główka z podłużnym wgłębieniem i dwoma przyszczypnięciami z przodu, wąskie rondo opuszczone nad oczy i podgięte z tyłu, szeroka wstążka z kokardą"""
     R=R@M.Rotation(pochyl,3,'Y'); f=lambda x,y,z:V(c)+R@V((x*s,y*s,z*s)); n=64; sg=lambda a:(a+pi)%(2*pi)-pi; gl=lambda x:(lambda t:t*t*(3-2*t))(min(1,max(0,x)))
     def sciana(a,t):
@@ -81,7 +81,7 @@ def fedora(W,c,R,s=1,pochyl=.1,ton=.085):
     for k in range(n): O.limb(P[k],P[(k+1)%n],[(0,.0036*s),(1,.0036*s)])
     O.f=[q for q in O.f if len(q)==4]; O.make('lamowka',toon('lamf',.02),W)
     T=Body(); T.v=[f(*[q*1.022 for q in sciana(2*pi*k/n,t)],h(2*pi*k/n)*t+.002) for t in(.0,.1,.2,.29) for k in range(n)]; T.f=[(i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k) for i in range(3) for k in range(n)]
-    T.make('wstazka',toon('wstf',.012),W,solid=.002)
+    T.make('wstazka',toon('wstf',wst),W,solid=.002)
     G=Body()   # kokarda na lewym boku
     for x0,x1,r0,r1 in((0,.03,.007,.017),(0,-.03,.007,.017)): G.limb(f(x0-.005,.111,.018),f(x1-.005,.108,.018),[(0,r0*s),(1,r1*s)],.35)
     G.ball(f(-.005,.112,.018),.008*s,.007*s,.011*s,R); G.make('kokarda',toon('wstf2',.03),W)
@@ -105,20 +105,22 @@ def glowa_org(W,c,R,s=1.06):
     u.make('usta',toon('czern',0),W)
 # ---------------------------------------------------------------- człowiek Organizacji
 TO=Tors([(-.02,.145,.112),(.06,.148,.114),(.13,.15,.115),(.25,.17,.125),(.37,.2,.14),(.45,.214,.137),(.52,.186,.112),(.57,.115,.09)])
-def organizacja():
-    p,j=szkielet({}); j['hd']=j['hd']-V((0,0,.05)); W=swiat(0,0,0); up=Zz; H,N=j['pel'],j['nb']; T=toon('trencz',.085); P=TO.przod
+def organizacja(typ='org'):
+    """org: czarny trencz i pałka; str: jasny trencz, pas z ładunkami i długi pistolet; dyr: biały płaszcz i długie czerwone ostrze"""
+    ton,kap,wst,spo=dict(org=(.085,.085,.012,.03),str=(.13,.02,.6,.018),dyr=(.82,.82,.02,.02))[typ]
+    p,j=szkielet({}); j['hd']=j['hd']-V((0,0,.05)); W=swiat(0,0,0); up=Zz; H,N=j['pel'],j['nb']; T=toon('trencz',ton); P=TO.przod
     b=Body()
     for n in'lr':
         noga(b,j,n,1.02); A=j[n+'a']; K=j[n+'k']; b.limb(K+(A-K)*.35,A+V((.004,0,.0)),[(0,.066),(.6,.062),(1,.066)])
-    b.loft([(H-up*.07,.12,.09,up),(H,.15,.108,up),(H+up*.12,.138,.098,up)],20); b.make('nogi',toon('spodnieo',.03),W,.011,4); polbuty(j,W)
+    b.loft([(H-up*.07,.12,.09,up),(H,.15,.108,up),(H+up*.12,.138,.098,up)],20); b.make('nogi',toon('spodnieo',spo),W,.011,4); polbuty(j,W)
     k=Body(); TO.skora(k)
     for s,n in((1,'l'),(-1,'r')):
         S,E,w=j[n+'s'],j[n+'e'],j[n+'w']; k.limb(S-V((0,.09*s,0)),S+V((0,.055*s,-.002)),[(0,.086),(1,.089)]); k.limb(S,E,[(0,.088),(.4,.077),(1,.069)]); d=w-E
         k.loft([(E-d*.12,.05,.05,d),(E,.069,.069,d),(E+d*.45,.065,.067,d),(E+d*.86,.067,.069,d),(E+d*.99,.07,.072,d)],20)
     k.make('gora',T,W,.0115,4)
     # koszula, krawat, klapy, kołnierz
-    q=Body(); V0=lambda v:.058*(1-v)+.004; siatka(q,[[P((2*k/10-1)*V0(i/8),.585-.255*i/8,.006 if i else .0) for k in range(11)] for i in range(9)]); q.make('koszula',toon('koszula',.85),W)
-    q=Body(); siatka(q,[[P((2*k/6-1)*(.015+.013*min(1,v*1.6))*(1 if v<.93 else 1-(v-.93)*9),.55-.2*v,.0125+.004*(1-(2*k/6-1)**2)) for k in range(7)] for v in[i/12 for i in range(13)]]); q.ball(P(0,.555,.012),.012,.017,.014); q.make('krawat',toon('krawat',.02),W)
+    q=Body(); V0=lambda v:.058*(1-v)+.004; siatka(q,[[P((2*k/10-1)*V0(i/8),.585-.255*i/8,.006 if i else .0) for k in range(11)] for i in range(9)]); q.make('koszula',toon('koszula',.85 if typ!='dyr' else .03),W)
+    q=Body(); siatka(q,[[P((2*k/6-1)*(.015+.013*min(1,v*1.6))*(1 if v<.93 else 1-(v-.93)*9),.55-.2*v,.0125+.004*(1-(2*k/6-1)**2)) for k in range(7)] for v in[i/12 for i in range(13)]]); q.ball(P(0,.555,.012),.012,.017,.014); q.make('krawat',toon('krawat',.02) if typ!='dyr' else MT['czerw'],W)
     q=Body()
     for s in(1,-1):
         P_=[]
@@ -152,12 +154,27 @@ def organizacja():
     ms(q,'pagony',T,W,.007); q=Body(); g=Body()
     for n in'lr': E,w=j[n+'e'],j[n+'w']; d=w-E; q.loft([(E+d*.83,.0705,.0725,d),(E+d*.91,.0715,.0735,d)],22,False); g.ball(E+d*.87+V((-.0,0,-.0745)),.011,.011,.006)
     q.make('mankiet',toon('pasekt',.045),W,solid=.005); g.make('szwyo',toon('guzik',.4),W)
-    rekawice(j,W,.03,.98); R=rotR(j); glowa_org(W,j['hd'],R); fedora(W,j['hd']+R@V((-.014,0,.076)),R,.985)
+    rekawice(j,W,.03,.98); R=rotR(j); glowa_org(W,j['hd'],R); fedora(W,j['hd']+R@V((-.014,0,.076)),R,.985,ton=kap,wst=wst)
+    if typ=='str':   # długi pistolet w osi przedramienia, bandolier z ładunkami
+        dd=j['rd']; o=j['rw']+dd*.08; g=Geo(); g.m=W; ci=toon('czarnap',.02); me=toon('metalb',.3); bi=toon('metalj',.55); K=lambda m,y0,y1,x0,x1,z0,z1: g.box(m,min(x0,x1),min(-y0,-y1)+o.y,z0+o.z,abs(x1-x0),abs(y1-y0),z1-z0)
+        K(ci,-.045,.24,.035,.078,-.024,.03); K(me,-.02,.2,.078,.09,-.014,.02); g.rod(bi,o+V((.056,-.24,.006)),o+V((.056,-.62,.006)),.0135,12); g.rod(ci,o+V((.056,-.5,.006)),o+V((.056,-.64,.006)),.021,12); g.rod(MT['czerw'],o+V((.056,-.26,.034)),o+V((.056,-.46,.034)),.005,8); [g.rod(me,o+V((.056,-.27-.055*q,.006)),o+V((.056,-.285-.055*q,.006)),.0195,12) for q in range(4)]
+        g.rod(ci,o+V((.056,-.05,.052)),o+V((.056,-.19,.052)),.0155,12); g.rod(MT['czerw'],o+V((.056,-.19,.052)),o+V((.056,-.194,.052)),.0125,12); [setattr(x,'name','bron') for x in g.out()]
+        q=Body(); L=[]
+        for i in range(33):
+            a=-1.15+4.3*i/32; z=.44-.3*(.5-.5*cos((a+1.15)/4.3*2*pi)); L.append((TO.pow_(a-.35,z,.016),.004,.02,(-sin(a-.35),cos(a-.35),0)))
+        q.loft(L,8); q.make('klapy',toon('pasekt',.045),W); q=Body()
+        for i in(7,9,11,13,15): c=L[i][0]; n_=V((c.x,c.y,0)).normalized(); q.limb(c+n_*.012-Zz*.026,c+n_*.012+Zz*.026,[(0,.0085),(1,.0085)])
+        q.make('guziki',MT['czerw'],W); return
+    if typ=='dyr':   # długie, wąskie ostrze z czerwoną krawędzią
+        dd=j['rd']; o=j['rw']+dd*.077+V((0,0,-.022)); q=(dd*.62+X*.78).normalized(); n_=q.cross(Zz).normalized(); g=Geo(); g.m=W; ci=toon('czarnap',.02); me=toon('metalj',.55); st=toon('stalb',.95)
+        g.rod(ci,o-q*.13,o+q*.1,.0145,12); [g.rod(me,o+q*(.03*k-.12),o+q*(.03*k-.115),.0165,12) for k in range(8)]; g.rod(me,o-q*.15,o-q*.13,.02,12); g.rod(me,o+q*.1-n_*.055,o+q*.1+n_*.055,.011,8)
+        P=[(.1,.017),(.9,.015),(1.12,.009),(1.22,0)]; vs=[]
+        for l,a in P: vs+=[o+q*l+n_*a,o+q*l+Zz*.0045,o+q*l-n_*a,o+q*l-Zz*.0045]
+        g.add(st,vs,[(i*4+a,i*4+(a+1)%4,i*4+4+(a+1)%4,i*4+4+a) for i in range(3) for a in range(4)]); g.rod(MT['czerw'],o+q*.12+n_*.017,o+q*1.1+n_*.011,.0055,6); [setattr(x,'name','bron') for x in g.out()]; return
     # pałka: rękojeść z oplotem, jelec, trzon, świecąca końcówka
     dd=j['rd']; o=j['rw']+dd*.077+V((0,0,-.022)); q=(dd*.5+X*.85).normalized(); g=Geo(); g.m=W; ci=toon('czarnap',.02); me=toon('metalb',.3)
     g.rod(ci,o-q*.1,o+q*.12,.0145,12); g.rod(me,o-q*.115,o-q*.1,.018,12); g.rod(me,o+q*.12,o+q*.132,.027,14); [g.rod(me,o+q*(.02*k-.09),o+q*(.02*k-.086),.0158,12) for k in range(10)]
     g.rod(toon('trzonb',.09),o+q*.132,o+q*.5,.0135,12); g.rod(me,o+q*.5,o+q*.515,.018,12); g.rod(MT['czerw'],o+q*.515,o+q*.76,.0155,12); g.rod(me,o+q*.76,o+q*.775,.0175,12); [setattr(x,'name','bron') for x in g.out()]
-
 # ---------------------------------------------------------------- Porządkowy i Egzekutor
 TP=Tors([(-.02,.148,.115),(.06,.152,.118),(.13,.156,.12),(.25,.178,.13),(.37,.208,.145),(.45,.22,.142),(.52,.188,.115),(.57,.11,.088)])
 def pancerny(k=1,szef=False):
@@ -245,3 +262,50 @@ def pancerny(k=1,szef=False):
         for i in range(4): g.rod(MT['czerw'],o+q*(.3+.1*i),o+q*(.385+.1*i),.0185,10); g.rod(me,o+q*(.385+.1*i),o+q*(.4+.1*i),.0235,10)
         [g.rod(me,o+q*.7+V((0,0,s*.012)),o+q*.735+V((0,0,s*.012)),.004,6) for s in(1,-1)]
     [setattr(x,'name','bron') for x in g.out()]
+
+def tarcza():
+    """wygięta tarcza szturmowa na lewym przedramieniu; po gardzie zasłania cały tułów"""
+    k=1.04; j=szkielet({})[1]; W=swiat(0,0,0)@M.Scale(k,4); z0=j['le'].z+.115; Y0,Y1=.05,1.13; n=16; m=14; HX=.3; f=lambda x,y,o=0:V((x,Y0+(Y1-Y0)*y,z0+o-.42*x*x-.05*(2*y-1)**2))
+    def brzeg(y): q=max(0,abs(2*y-1)-.8)/.2; return HX*(1-.22*q*q)
+    b=Body(); siatka(b,[[f((2*i/n-1)*brzeg(r/m),r/m) for i in range(n+1)] for r in range(m+1)]); ms(b,'plyta1@7',toon('tarczap',.14),W,.014)
+    b=Body(); R=[(-1,r/m) for r in range(m+1)]+[(2*i/n-1,1) for i in range(1,n+1)]+[(1,1-r/m) for r in range(1,m+1)]+[(1-2*i/n,0) for i in range(1,n)]; P=[f(a*brzeg(y),y,.004) for a,y in R]
+    for a,c in zip(P,P[1:]+P[:1]): b.limb(a,c,[(0,.0155),(1,.0155)])
+    for y in(.36,.64): [b.limb(f((2*i/8-1)*HX*.94,y,.012),f((2*(i+1)/8-1)*HX*.94,y,.012),[(0,.009),(1,.009)]) for i in range(8)]
+    b.make('plyta2@7',toon('plyty2',.05),W,shade=True)
+    b=Body(); siatka(b,[[f((2*i/12-1)*.19,.735+.085*v,.017) for i in range(13)] for v in(0,1)]); b.make('wizjer@7',toon('polysk',.03),W,shade=False)
+    b=Body(); [b.limb(f((2*i/10-1)*.2,.71,.02),f((2*(i+1)/10-1)*.2,.71,.02),[(0,.0065),(1,.0065)]) for i in range(10)]; b.make('czerw@7',MT['czerw'],W)
+    b=Body(); [b.limb(f(q*.17,.18+.1*t,.016),f(q*.17,.24+.1*t,.016),[(0,.012),(1,.012)]) for q in(-1,1) for t in range(1)]; b.limb(V((0,.5,z0-.03)),V((0,.72,z0-.03)),[(0,.012),(1,.012)]); b.make('kratka@7',toon('plyty2',.05),W)
+TG=Tors([(-.02,.13,.1),(.06,.132,.1),(.13,.132,.1),(.25,.15,.11),(.37,.178,.125),(.45,.19,.122),(.52,.168,.1),(.57,.1,.08)])
+def goniec():
+    """szczupły, w obcisłym kombinezonie i kapturze; biała maska z czerwoną szczeliną, dwa krótkie noże"""
+    p,j=szkielet({}); j['hd']=j['hd']-V((0,0,.055)); W=swiat(0,0,0); up=Zz; H,N=j['pel'],j['nb']; ko=toon('kombig',.02); ja=toon('pasyg',.3); ci=toon('czarnap',.02); T=toon('kurtkag',.045)
+    b=Body()
+    for n in'lr': noga(b,j,n,.9)
+    b.loft([(H-up*.07,.11,.085,up),(H,.136,.1,up),(H+up*.12,.128,.094,up)],20); b.make('nogi',ko,W,.011,4); but_b(j,W)
+    k=Body(); TG.skora(k)
+    for s,n in((1,'l'),(-1,'r')): S,E,w=j[n+'s'],j[n+'e'],j[n+'w']; k.limb(S-V((0,.09*s,0)),S+V((0,.045*s,0)),[(0,.074),(1,.074)]); k.limb(S,E,[(0,.074),(.4,.06),(1,.048)]); k.limb(E,w,[(0,.048),(.3,.052),(1,.036)])
+    k.make('gora',T,W,.011,4)
+    # paski: uprząż na krzyż, pas, owijki na przedramionach i łydkach
+    q=Body()
+    for s in(1,-1): q.loft([(TG.pow_(s*a,.5-.1*abs(a)*1.05,.007),.004,.0165,(-sin(s*a)*s,cos(s*a)*s,-.35)) for a in[-.25+2.6*i/20 for i in range(21)]],8)
+    q.make('klapy',ja,W); q=Body(); q.loft([(H+up*.075,.15,.117,up),(H+up*.115,.146,.114,up)],36,False); q.make('pas',ci,W,solid=.012)
+    for n,k1,k2 in(('l',7,14),('r',11,18)):
+        E,w,K,A=j[n+'e'],j[n+'w'],j[n+'k'],j[n+'a']; d=w-E; a=Body(); [a.loft([(E+d*t,.0535-.012*t,.0535-.012*t,d),(E+d*(t+.055),.0535-.012*t,.0535-.012*t,d)],16) for t in(.25,.4,.55,.7,.85)]; a.make(f'plyta1@{k1}',ja,W,solid=.003)
+        d=A-K; a=Body(); [a.loft([(K+d*t,.068-.016*t,.068-.016*t,d),(K+d*(t+.04),.067-.016*t,.067-.016*t,d)],16) for t in(.14,.24,.34,.44)]; a.make(f'plyta2@{k2}',ja,W,solid=.003)
+    rekawice(j,W,.03,.95); R=rotR(j); c=j['hd']; f=lambda x,y,z:V(c)+R@V((x,y,z))
+    z=Body(); z.limb(f(-.045,0,-.25),f(-.02,0,-.05),[(0,.055),(1,.055)]); z.make('szyja',ko,W,.01,3)
+    # kaptur ze szpicem ku tyłowi i maska
+    h=Body(); n_=30; m_=16; L=[]
+    for i in range(m_+1):
+        t=.16+(pi-.42)*i/m_
+        for u in range(n_): a=2*pi*u/n_; bk=max(0,-cos(a)); L.append(f(-.012+cos(a)*sin(t)*(.128+.03*bk*sin(t)),sin(a)*sin(t)*.112,.02+cos(t)*.137+.012*bk*sin(t)-(.03*(i/m_)**3)))
+    h.v=L; h.f=[(i*n_+u,(i+1)*n_+u,(i+1)*n_+(u+1)%n_,i*n_+(u+1)%n_) for i in range(m_) for u in range(n_) if not(cos(2*pi*(u+.5)/n_)>.62-.1*sin(pi*i/m_) and 3<i<14)]; h.f.append(tuple(range(n_))); h.make('kapturg@4',T,W,solid=.012)
+    k=Body(); k.loft([(N+V((-.012,0,-.03)),.15,.12,up),(N+V((-.02,0,.02)),.125,.112,up),(N+V((-.022,0,.075)),.104,.1,up)],26,False); k.make('kolnierzo',T,W,solid=.012)
+    g=Body(); g.ball(f(-.002,0,.0),.092,.077,.105,R,24,16); g.ball(f(.04,0,-.05),.055,.05,.06,R,20,12); g.make('gb@4',toon('maska',.86),W,.007,6)
+    e=Body(); vis=lambda a,z,o:f(-.002+cos(a)*(.092+o),sin(a)*(.077+o),z)
+    e.loft([(vis(a,.022-.03*abs(a)**1.5*0+.012*abs(a),.002),.0032,.0085*(1-.55*abs(a)),(-sin(a),cos(a),0)) for a in[-.86+1.72*i/16 for i in range(17)]],8); e.make('wizjer@4',MT['czerw'],W); e=Body(); [e.limb(f(.088,y,-.03-.02*abs(y)*20),f(.082,y*1.1,-.075),[(0,.0028),(1,.0022)]) for y in(-.028,-.01,.01,.028)]; e.make('kratka@4',ci,W)
+    # noże: krótkie, odwrócone
+    for n,kb in(('l',8),('r',12)):
+        d=j[n+'d']; o=j[n+'w']+d*.077+V((0,0,-.02)); q=(X*.96+d*.28).normalized(); y=q.cross(up).normalized(); g=Geo(); g.m=W; g.rod(ci,o-q*.075,o+q*.06,.0125,10); g.rod(ja,o+q*.06,o+q*.07,.02,10); P=[(.07,.013),(.27,.0165),(.36,.001)]; vs=[]
+        for l,a in P: vs+=[o+q*l+up*a,o+q*l+y*.004,o+q*l-up*a,o+q*l-y*.004]
+        g.add(toon('stalb',.95),vs,[(i*4+a,i*4+(a+1)%4,i*4+4+(a+1)%4,i*4+4+a) for i in range(2) for a in range(4)]); g.rod(MT['czerw'],o+q*.075-up*.0135,o+q*.29-up*.0155,.0055,6); [setattr(x,'name',f'noz@{kb}') for x in g.out()]

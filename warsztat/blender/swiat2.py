@@ -82,9 +82,11 @@ def barka(g,x,y,w,kab):
     dk=toon('ciemny',.05); tr=toon('listwa',.7); me=toon('blacha',.5); z=-.9; bryla(g,dk,[(x,z+1.2),(x+w,z+1.35),(x+w-.9,z-.2),(x+.6,z-.2)],y,y+3.0); g.box(tr,x+.1,y-.05,z+1.08,w-.2,.1,.12); g.box(toon('beton',.42),x+.3,y+.2,z+1.15,w-.7,2.6,.08)
     a=x+(w*.62 if kab else .7); g.box(me,a,y+.5,z+1.2,3.0,2.0,1.6); g.box(dk,a-.12,y+.4,z+2.8,3.24,2.2,.12); [g.box(MT['okno'],a+.25+k*.92,y+.47,z+1.95,.66,.04,.5) for k in range(3)]; g.rod(dk,(a+2.3,y+1.4,z+2.9),(a+2.3,y+1.4,z+4.0),.16,10); g.rod(dk,(x+w*.3,y+1.5,z+1.2),(x+w*.3,y+1.5,z+5.4),.05,6); [g.rod(dk,(x+w*.3,y+1.5,z+5.3),(q,y+1.5,z+1.3),.012,3) for q in(x+.3,a+.2)]
     for k in range(4): b=x+(1.0 if kab else 4.4)+k*.95; g.box(toon('drewno',.45) if k%2 else me,b,y+.8,z+1.2,.8,1.2,.75+.25*(k%3))
-def nabrzeze():
+def nabrzeze(metro=True):
     przed=set(D.objects); R=random.Random(51); g=Geo(); dk=toon('ciemny',.05); tr=toon('listwa',.7); be=toon('beton',.42); me=toon('metal',.32); g.m=T4
-    g.box(wet(),3.6,-40,-.3,92,43.2,.3); g.box(wet(),-40,-60,-.3,43.6,43,.3); g.box(be,3.6,3.2,-2.4,92,.5,2.42); g.box(tr,3.6,3.12,-.06,92,.6,.1); g.box(woda(),-90,3.7,-1.2,210,14,.3); g.box(be,-90,17.6,-2,210,2.6,2.5); g.box(tr,-90,17.5,.42,210,.2,.12); g.box(be,-90,19,-1,210,60,1.5); Rb=random.Random(8)
+    if metro: [g.box(wet(),a,b,-.3,c-a,d-b,.3) for a,b,c,d in((3.6,-40,71.7,3.2),(77.9,-40,95.6,3.2),(71.7,-3.6,77.9,3.2),(71.7,-40,77.9,-17.3))]; [g.box(toon('sklep',.3),a,b,-.36,c-a,d-b,.055) for a,b,c,d in((60,-40,71.7,3.2),(77.9,-40,95.6,3.2),(71.7,-3.6,77.9,3.2),(71.7,-40,77.9,-17.3))]   # otwór na schody do metra
+    else: g.box(wet(),3.6,-40,-.3,92,43.2,.3)
+    g.box(wet(),-40,-60,-.3,43.6,43,.3); g.box(be,3.6,3.2,-2.4,92,.5,2.42); g.box(tr,3.6,3.12,-.06,92,.6,.1); g.box(woda(),-90,3.7,-1.2,210,14,.3); g.box(be,-90,17.6,-2,210,2.6,2.5); g.box(tr,-90,17.5,.42,210,.2,.12); g.box(be,-90,19,-1,210,60,1.5); Rb=random.Random(8)
     for k in range(520): a=Rb.uniform(-60,100); b=3.9+13.4*Rb.random()**1.3; l=Rb.uniform(.25,1.5); g.box(MT['okno'] if Rb.random()<.45 else toon('blik',.5),a,b,-.899,l,.035,.004)
     for k in range(60): g.box(dk,3.7+k*1.6,1.6,.001,.035,1.5,.003)
     x=-62
@@ -142,9 +144,10 @@ WY={2:1.5,3:.9,4:.8}
 if __name__=='__main__':
     q=sys.argv[1:]; os.makedirs('w2',exist_ok=True); FOG.update(a=9e5,b=9.9e5,c=.6); reset(); materialy(); s=setup(100,100,8); sky(.6,.3); s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'
     if q==['c']: panorama()
-    else: ulica1(False); ulica2(84.4); dachy(); nabrzeze()
+    else:
+        ulica1(False); ulica2(84.4); dachy(); nabrzeze(); import swiat3; swiat3.zejscie()
     S=sun((-.72,.4,-.62),5.6); W_=wypelnienie()
-    for k,T,l,n in(('h',TT,2,[5]),('i',T3,3,range(6)),('j',T4,4,range(5)),('c',T3,3,range(4))):
+    for k,T,l,n in(('h',TT,2,[5]),('i',T3,3,range(6)),('j',T4,4,range(6)),('c',T3,3,range(4))):
         if not any(a[0]==k for a in q): continue
         R3=T.to_3x3(); S.rotation_euler=(R3@V((-.72,.4,-.62))).to_track_quat('-Z','Y').to_euler(); W_.data.energy=WY[l]; W_.rotation_euler=(R3@V((.1,.85,-.5))).to_track_quat('-Z','Y').to_euler()
         for i in n:

@@ -92,7 +92,7 @@ def ulica2(tor=72):
         if o.name.split('.')[0]=='t' and o.type=='FONT': o.location=TT@V(o.location); o.rotation_euler=(R3@o.rotation_euler.to_matrix()).to_euler()
 def szyld_rogu():
     """wielki neon nad witrynami: wyżej niż kadr gry, więc widać go dopiero, gdy kamera schodzi nisko"""
-    g=Geo(); dk=toon('ciemny',.05); tr=toon('listwa',.7); g.box(dk,59.6,5.28,6.02,9.2,.2,1.42); g.box(tr,59.5,5.24,5.96,9.4,.26,.07); g.box(tr,59.5,5.24,7.43,9.4,.26,.07); [g.rod(dk,(x,5.3,7.4),(x,5.9,8.1),.04) for x in(60,64.2,68.4)]; g.out(); text('NOKTURN',MT['okno'],(64.2,5.25,6.72),1.42)
+    g=Geo(); dk=toon('ciemny',.05); tr=toon('listwa',.7); g.box(dk,59.6,5.28,6.02,9.2,.2,1.42); g.box(tr,59.5,5.24,5.96,9.4,.26,.07); g.box(tr,59.5,5.24,7.43,9.4,.26,.07); [g.rod(dk,(x,5.3,7.4),(x,5.9,8.1),.04) for x in(60,64.2,68.4)]; g.out(); text('NOCturn',MT['okno'],(64.2,5.25,6.72),1.42)
 def miasto():
     R=random.Random(9); g=Geo(); W=['mur','mur2','mur3']
     for i in range(9):

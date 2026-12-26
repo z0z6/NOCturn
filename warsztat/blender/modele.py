@@ -13,24 +13,30 @@ MAT=[]
 GO=('gora','klapy','koszula','krawat','guziki','pagony')
 def mat(m):
     t=m.node_tree
-    if m.name in('cyan','cyanj','czerw','okno'): c={'cyan':(0,.84,1),'cyanj':(.85,.98,1),'czerw':(1,.07,.25),'okno':(1,1,1)}[m.name]; q=[1]+list(c)
+    EM={'cyan':(0,.84,1),'cyanj':(.85,.98,1),'czerw':(1,.07,.25),'okno':(1,1,1),'szklo':(.12,.12,.12),'blikszkla':(.72,.72,.72)}
+    if m.name in EM: c=EM[m.name]; q=[1]+list(c)
     else:
         a=[n for n in t.nodes if n.type=='BSDF_TOON'][0].inputs['Color'].default_value[0]; q=[0,round(a,3),2.2 if m.name.split('.')[0] in('oko','polysk') else 0,3 if m.name.startswith('skoralc') else 2 if m.name.startswith('skoral') else 0]
     if q not in MAT: MAT.append(q)
     return MAT.index(q)
 NS=12
+BAZA=dict(str='org',dyr='org',tar='por',gon='org')   # te same kości i zasady wag co typ podstawowy
+TYPY=('boh','org','por','szef','str','dyr','tar','gon')
 def zrob(co):
-    reset(); materialy(); setup(10,10,1); j=szkielet({})[1]; k=1.42 if co=='szef' else 1.04 if co=='por' else 1; j={a:b*k if a not in('up','fw','sd','nu','ld','rd') else b for a,b in j.items()}
+    reset(); materialy(); setup(10,10,1); j=szkielet({})[1]; typ=co; co=BAZA.get(co,co); k=1.42 if co=='szef' else 1.04 if co=='por' else 1; j={a:b*k if a not in('up','fw','sd','nu','ld','rd') else b for a,b in j.items()}
     keep=set(D.objects); PLA=None
     if co=='boh': bohater_plaszcz()
-    elif co=='org': organizacja()
+    elif typ=='gon': goniec()
+    elif co=='org': organizacja(typ)
     else:
         pancerny(k,co=='szef')
+        if typ=='tar': tarcza()
     dg=bpy.context.evaluated_depsgraph_get(); S=segm(szkielet({})[1]); S=[(a*k,b*k) for a,b in S]; LT=[];VV=[];NN=[];MM=[];WI=[];WW=[];BL=[];n=0; cnt=0
     for o in sorted(set(D.objects)-keep,key=lambda o:o.name):
         if o.type!='MESH': continue
         nm=o.name.split('.')[0]; ko=int(nm.split('@')[1]) if '@' in nm else -1; dec=dict(cialo=.10,kurtka=1,gl=.16,szyja=.4,denko=.55,lamowka=.3,usta=.5,trzon=1,ucho=.5,uchol=.6,rekaw=.3,buty=.3,nogi=.12,gb=.55 if co=='boh' else .5,helm=.3,plaszcz=.6,gora=.16,kaptur=.3,rekawice=.3,but2=.34).get(nm.split('@')[0],1)
         if co!='boh' and nm=='sznurowki': dec=.4
+        if typ in BAZA and dec<.6: dec*=.72   # nowi przeciwnicy: lżejsza siatka
         if dec<1: q=o.modifiers.new('d','DECIMATE'); q.ratio=dec; dg.update()
         ev=o.evaluated_get(dg); me=ev.to_mesh(); me.calc_loop_triangles(); P=np.array([v.co[:] for v in me.vertices]); LT.append((len(me.loop_triangles),nm)); 
         try: CN=np.array([c.vector[:] for c in me.corner_normals])
@@ -75,7 +81,7 @@ def zrob(co):
                 W[:,13:]=0; W[Dm[:,:13].argmin(1)>=0]; 
         # paski płaszcza
         E=np.zeros((len(P),2*NS))
-        if nm in('plaszcz','kurtka') and co in('boh','org'):
+        if nm in('plaszcz','kurtka') and typ!='gon' and co in('boh','org'):
             top=j['pel'].z+.03; L1=.3 if co=='org' else .28; arm=np.abs(ys)>.3; s=(P[:,2]<top)&~arm; a=(np.arctan2(P[:,1],P[:,0])/(2*np.pi)*NS)%NS; i0=np.floor(a).astype(int)%NS; fa=a-np.floor(a); fa=fa*fa*(3-2*fa)
             dz=top-P[:,2]; b=np.clip(dz/.1,0,1); c=np.clip((dz-L1+.09)/.18,0,1); c=c*c*(3-2*c)
             if co in('boh','org'): f0=i0==0; f9=i0==NS-1; fa=np.where(f0,1.,np.where(f9,0.,fa))   # przód płaszcza jest rozcięty
@@ -87,12 +93,12 @@ def zrob(co):
         mi=mat(o.material_slots[0].material); VV.append(p);NN.append(nr);MM.append(np.full(len(p),mi));WI.append(o4[vi]);WW.append(w4[vi]);BL.append(np.full(len(p),1 if nm in('ostrza','krawedz') else 0)); cnt+=len(p)//3; ev.to_mesh_clear()
     P=np.concatenate(VV);N=np.concatenate(NN);M_=np.concatenate(MM);I=np.concatenate(WI);Wg=np.concatenate(WW);B=np.concatenate(BL)
     key=np.concatenate([np.round(P*4000),np.round(N*60),M_[:,None],B[:,None]],1).astype(np.int32); _,fi,iv=np.unique(key,axis=0,return_index=True,return_inverse=True); iv=iv.reshape(-1)
-    print('CZESCI',sorted(LT,reverse=True)[:9]); print('MODEL',co,cnt,'trójkątów',len(fi),'wierzchołków',P.min(0).round(2),P.max(0).round(2),flush=True)
+    print('CZESCI',sorted(LT,reverse=True)[:9]); print('MODEL',typ,cnt,'trójkątów',len(fi),'wierzchołków',P.min(0).round(2),P.max(0).round(2),flush=True)
     q=np.zeros(len(fi),dtype=[('p','<i2',3),('m','u1'),('b','u1'),('n','i1',4),('i','u1',4),('w','u1',4)]); q['p']=np.round(P[fi]*10000).clip(-32767,32767); q['m']=M_[fi]; q['b']=B[fi]; q['n'][:,:3]=np.round(N[fi]*127); q['i']=I[fi]; w=np.round(Wg[fi]*255).astype(int); w[:,0]+=255-w.sum(1); q['w']=w
     idx=iv.astype('<u2') if len(fi)<65536 else None; assert idx is not None
     return q.tobytes(),idx.tobytes(),len(fi),len(idx)
 if __name__=='__main__':
     H={};b=b''
-    for c in (sys.argv[1].split(',') if len(sys.argv)>1 else ('boh','org','por','szef')):
+    for c in (sys.argv[1].split(',') if len(sys.argv)>1 else TYPY):
         v,i,nv,ni=zrob(c); H[c]=dict(v=len(b),nv=nv); b+=v; b+=b'\0'*(-len(b)%4); H[c]['i']=len(b); H[c]['ni']=ni; b+=i; b+=b'\0'*(-len(b)%4)
     open('../ruch/modele.bin','wb').write(b); json.dump(dict(mat=MAT,m=H,kosci=KO,paski=NS),open('../ruch/modele.json','w')); print(len(b),MAT)

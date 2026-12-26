@@ -1,6 +1,6 @@
 """Przejście: bohater skręca za róg, kamera okrąża go o 90 stopni i zjeżdża z rzutu równoległego do perspektywy i z powrotem"""
 import json; from swiat import *; import ujecia2 as U2
-ME=json.load(open('aP/meta.json')); NF=len(ME); FPS=30; TK=NF/FPS
+ME=json.load(open('aP/meta.json')) if os.path.exists('aP/meta.json') else [0]; NF=len(ME); FPS=30; TK=NF/FPS
 gl=lambda u:(lambda x:x*x*x*(x*(6*x-15)+10))(min(1,max(0,u)))
 def tor_kamery(f):
     t=f/FPS; m=ME[f]; hx,hy=m['x'],m['hy']; th=pi/2*gl((t-.02)/3.35)
@@ -16,6 +16,7 @@ def mat_boh():
     """to samo cieniowanie co w grze: trzy światła o twardych krawędziach, obracane razem z kamerą"""
     r=[]
     for i,(e,a,b,c) in enumerate(U2.MO_['mat']):
+        if e and a==b==c and a<1: r.append(emit(f'e{i}',.033 if a<.3 else .42,1,0)); continue   # szkło okularów
         if e: r.append(emit(f'e{i}',{0:(0,.42,1),.85:(.55,.95,1)}.get(a,(1,.02,.07)) if a!=1 or b<.5 else (1,1,1),1.5,0)); continue
         m,t,o=kit_nt(f'b{i}'); N=t.nodes.new; L=t.links.new; g=N('ShaderNodeNewGeometry')
         def krok(w,lo,hi,off=0):

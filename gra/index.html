@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8">
-<title>Nokturn 2057 demo 3D</title>
-<meta name="claude:search" content="Krótkie grywalne demo gry akcji 2D, w którym ulica i postacie powstały w Blenderze, a ruch pochodzi z nagrań prawdziwych ludzi. Gracz biegnie w deszczu przez cztery poziomy miasta roku 2057 (ulica, aleja pod torami, dachy, nabrzeże), połączone trzema różnymi ujęciami z obrotem kamery o 90 stopni: róg ulicy, schody w górę i schody w dół, walczy ostrzami i wiązką energii, wyrzuca wrogów w powietrze, zawisa w powietrznych kombinacjach, łączy ciosy w dwanaście ruchów i kombinacji, po każdej fali wybiera jedno z trzech wspomnień (perków), blokuje i na końcu poziomów mierzy się z Egzekutorami. Na początku jest film wstępny. Czarno-biały styl noir z kolorem tylko w energii i zagrożeniu. Inne nazwy: side-scroller, slasher, 2.5D.">
+<title>NOCturn</title>
+<meta name="claude:search" content="Krótkie grywalne demo gry akcji 2D, w którym ulica i postacie powstały w Blenderze, a ruch pochodzi z nagrań prawdziwych ludzi. Gracz biegnie przez sześć poziomów miasta roku 2057 (ulica, aleja pod torami, dachy, nabrzeże, stacja metra, most), połączonych pięcioma różnymi ujęciami z obrotem kamery. Pogoda zmienia się od mżawki i ulewy po wichurę z pyłem i śmieciami. Bohater w inteligentnych okularach i lekkim egzoszkielecie walczy ostrzami i wiązką energii, wyrzuca wrogów w powietrze, zawisa w powietrznych kombinacjach, łączy ciosy w dwanaście ruchów i kombinacji, po każdej fali wybiera jedno z trzech wspomnień (perków), blokuje i na końcu poziomów mierzy się z Egzekutorami. Na początku jest film wstępny. Czarno-biały styl noir z kolorem tylko w energii i zagrożeniu. Przeciwnicy: ludzie Organizacji, Porządkowi, Goniec, Strzelec, Tarczownik, Dron, Egzekutor i Dyrygent. Inne nazwy: side-scroller, slasher, 2.5D.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Big+Shoulders+Display:wght@800&display=swap">
 <style>
@@ -34,7 +34,7 @@ kbd{font:600 16px/1 "Barlow Condensed","Arial Narrow",sans-serif;display:inline-
 #kp{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;width:min(1000px,100%)}#kp div{display:flex;gap:10px;align-items:center;max-width:300px;font-size:17px}#kp svg{width:40px;height:40px;flex:none}#kp b{display:block;font-weight:600}
 #men{position:absolute;right:18px;top:14px;display:flex;gap:8px}
 #op{position:absolute;right:18px;top:68px;background:#000;border:2px solid #fff;padding:14px 16px;display:grid;gap:12px;width:min(300px,calc(100% - 36px));max-height:calc(100% - 80px);overflow:auto;overscroll-behavior:contain;z-index:3}
-#op label,#pz{display:grid;gap:6px}input{accent-color:#00d2ff;width:100%;height:28px}
+#op label,#pz,#lv{display:grid;gap:6px}#lv{grid-template-columns:1fr 1fr}#lv span{grid-column:1/-1}#lv button{padding:8px 4px;font-size:17px}#cel.rada{background:#fff;color:#000}input{accent-color:#00d2ff;width:100%;height:28px}
 #ek{position:absolute;inset:0;display:grid;place-items:center;background:#000;z-index:5}
 #ek video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #ty{position:absolute;inset:0;background:#000 url(tytul.jpg) center/cover}
@@ -64,12 +64,12 @@ footer{padding:9px 18px;font-size:17px;color:#cfcfcf;display:flex;flex-wrap:wrap
 <div id="stan"><div class="p"><i id="hp"></i></div><div class="p"><i id="en"></i></div><p id="cel"></p><div id="pk"></div></div>
 <div id="cb" hidden><span id="cc"></span><div><b id="rn"></b><i id="rb"></i></div></div>
 <div id="men"><button id="kb" aria-expanded="false">Ciosy</button><button id="bo" aria-expanded="false">Ustawienia</button></div>
-<div id="op" hidden><label>Głębia paralaksy<input id="gl" type="range" min="0" max="1.6" step=".05" value="1"></label><button id="ci">Wycisz dźwięk</button><button id="fi">Obejrzyj film</button><div id="pz" role="group" aria-labelledby="pl"><span id="pl">Zobacz przejście</span><button>Róg ulicy</button><button>Schody na dachy</button><button>Schody na nabrzeże</button></div><button id="od">Zacznij od nowa</button></div>
+<div id="op" hidden><label>Głębia paralaksy<input id="gl" type="range" min="0" max="1.6" step=".05" value="1"></label><button id="ci">Wycisz dźwięk</button><button id="fi">Obejrzyj film</button><div id="pz" role="group" aria-labelledby="pl"><span id="pl">Zobacz przejście</span><button>Róg ulicy</button><button>Schody na dachy</button><button>Schody na nabrzeże</button><button>Zejście do metra</button><button>Wyjście na most</button></div><div id="lv" role="group" aria-labelledby="ll"><span id="ll">Zacznij od poziomu</span><button>Ulica</button><button>Aleja</button><button>Dachy</button><button>Nabrzeże</button><button>Metro</button><button>Most</button></div><button id="od">Zacznij od nowa</button></div>
 <div id="wy" class="nak" hidden role="dialog" aria-labelledby="wh"><h2 id="wh">Wraca wspomnienie</h2><p>Wybierz jedno. Zostanie z tobą do końca gry.</p><div id="ka"></div></div>
 <div id="ko" class="nak" hidden role="dialog" aria-labelledby="kh"><h2 id="kh">Ciosy i kombinacje</h2><ul id="ks"></ul><div id="kp"></div><button id="kz" class="gl">Wróć do gry</button></div>
 <div id="pa" hidden><h2 id="ph"></h2><p id="pp"></p><div><button id="pb" class="gl"></button></div></div>
 <div id="ek"><div id="ty"></div><video id="vi" src="film.mp4" playsinline preload="auto" hidden></video>
-<div id="tx"><h1>Nokturn 2057</h1><p>Demo czterech poziomów. Modele z Blendera, ruch nagrany na żywych ludziach.</p><div id="lad"><i id="pas"></i></div><div id="st" hidden><button id="s1" class="gl">Zacznij od filmu</button><button id="s2">Od razu do walki</button></div></div>
+<div id="tx"><h1>NOCturn</h1><p>Sześć poziomów. Modele z Blendera, ruch nagrany na żywych ludziach.</p><div id="lad"><i id="pas"></i></div><div id="st" hidden><button id="s1" class="gl">Zacznij od filmu</button><button id="s2">Od razu do walki</button></div></div>
 <button id="dal" hidden>Pomiń film</button></div>
 </main>
 <div id="dol"><footer><span><b>A D</b> bieg</span><span><b>Shift</b> spacer</span><span><b>W</b> skok, salto</span><span><b>J</b> cios</span><span><b>U</b> podrzut, w powietrzu zrzut</span><span><b>K</b> wiązka</span><span><b>L</b> blok, z kierunkiem unik</span><span><b>T</b> ukłon</span><span><b>C</b> lista kombinacji</span></footer>

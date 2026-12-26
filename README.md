@@ -1,10 +1,12 @@
-# Nokturn 2057
+# NOCturn
 
-Gra akcji 2D w przeglądarce. Czarno-białe miasto w deszczu, a kolor mają tylko energia i zagrożenie. Scenografia i postacie powstały w Blenderze, ruch pochodzi z nagrań żywych ludzi.
+Gra akcji 2D w przeglądarce. Czarno-białe miasto w deszczu, a kolor mają tylko energia i zagrożenie. Bohater nosi inteligentne okulary i lekki egzoszkielet, z którego wysuwają się ostrza. Scenografia i postacie powstały w Blenderze, ruch pochodzi z nagrań żywych ludzi.
 
 ![Bohater wbiega po schodach na dachy](opis/schody.jpg)
 
-![Walka na dachach](opis/walka.jpg)
+![Walka na moście](opis/walka.jpg)
+
+![Pociąg wjeżdża na Stację Cisza](opis/metro.jpg)
 
 ## Jak zagrać
 
@@ -34,11 +36,24 @@ Na telefonie pojawiają się przyciski dotykowe.
 
 ## Co jest w środku
 
-- cztery poziomy: ulica, Aleja pod Torami, Dachy, Nabrzeże
-- trzy przejścia między nimi, każde ze skrętem o 90° i inną pracą kamery (Ustawienia → „Zobacz przejście”)
+- sześć poziomów: ulica, Aleja pod Torami, Dachy, Nabrzeże, Stacja Cisza, Most
+- pięć przejść między nimi, każde ze skrętem i inną pracą kamery (Ustawienia → „Zobacz przejście”)
 - dwanaście kombinacji i dwanaście wspomnień (perków)
-- trzy rodzaje przeciwników: agent Organizacji, porządkowy i Egzekutor
+- zmienna pogoda: mżawka, ulewa, podmuchy na dachach, wichura na moście, a w metrze sam wiatr z pyłem i gazetami
 - regulowana głębia paralaksy
+
+### Przeciwnicy
+
+| Kto | Jak walczy | Co na niego działa |
+|---|---|---|
+| Człowiek Organizacji | pałka, wypad z dystansu | wszystko |
+| Porządkowy | mocne ciosy, zasłania się | ciężkie ciosy |
+| Goniec | przeskakuje nad głową i tnie w plecy | cięcie przy lądowaniu |
+| Strzelec | celuje laserem i strzela | idealny blok albo cios odsyła pocisk |
+| Tarczownik | tarcza zatrzymuje wszystko z przodu | podrzut, kop okrężny, finiszer, atak od tyłu |
+| Dron | strzela z góry albo pikuje | skok i cios, wiązka |
+| Egzekutor | młot i fala uderzeniowa | uniki, blok |
+| Dyrygent | serie, wypady, fala po ziemi, wzywa drony | skok nad falą, blok |
 
 ## Układ plików
 
@@ -68,13 +83,20 @@ python3 tlo.py g m d p n
 python3 swiat.py g h         # końcówka ulicy, Aleja pod Torami
 python3 swiat2.py h i j      # końcówka alei, Dachy, Nabrzeże
 python3 swiat2.py c          # panorama za dachami
+python3 swiat3.py k q w      # Stacja Cisza: peron, ściana za torami, pociąg
+python3 swiat3.py r s        # Most i miasto za rzeką
+python3 dron.py              # obrazek drona
 python3 eksport.py           # obróbka i zapis do gra/
 
-# przejście: ruch, klatki, film (róg: P i prz.py, schody: P2 albo P3 i prz2.py)
+# przejście: ruch, klatki, film (róg: P i prz.py, schody: P2 albo P3 i prz2.py, metro: P4 albo P5 i prz3.py)
 node scena.js P2 aP2
 python3 prz2.py P2 fP2 0:238 1600
 python3 prfin.py fP2 ../../gra/przejscie2.mp4
 ```
+
+Gdy zmienia się tylko wygląd bohatera, nie trzeba liczyć całych klatek przejść po schodach. `STARE=katalog python3 prz2.py …` bierze gotowe klatki i liczy sam prostokąt wokół niego (około sekundy na klatkę).
+
+Okładka: `node scena.js T aT && python3 ujhd.py T hT 0 12 && python3 post.py hT/0000.png`.
 
 Bez karty graficznej jedna klatka przejścia liczy się około 7 sekund, a całe przejście około pół godziny.
 

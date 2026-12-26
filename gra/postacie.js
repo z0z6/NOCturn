@@ -2,12 +2,15 @@
 const Q={mul(o,a,b){const w=a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],x=a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],y=a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],z=a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0];o[0]=w;o[1]=x;o[2]=y;o[3]=z;return o},
   norm(o){const l=1/(Math.hypot(o[0],o[1],o[2],o[3])||1);for(let i=0;i<4;i++)o[i]*=l;return o},os(x,y,z,a){const s=Math.sin(a/2);return[Math.cos(a/2),x*s,y*s,z*s]},
   rot(q,v){const[w,x,y,z]=q,a=2*(y*v[2]-z*v[1]),b=2*(z*v[0]-x*v[2]),c=2*(x*v[1]-y*v[0]);return[v[0]+w*a+y*c-z*b,v[1]+w*b+z*a-x*c,v[2]+w*c+x*b-y*a]},
+  norm3(v){const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]},
+  zosi(x,y,z){const t=x[0]+y[1]+z[2];let q;if(t>0){const s=Math.sqrt(t+1)*2;q=[s/4,(y[2]-z[1])/s,(z[0]-x[2])/s,(x[1]-y[0])/s]}else if(x[0]>y[1]&&x[0]>z[2]){const s=Math.sqrt(1+x[0]-y[1]-z[2])*2;q=[(y[2]-z[1])/s,s/4,(y[0]+x[1])/s,(z[0]+x[2])/s]}else if(y[1]>z[2]){const s=Math.sqrt(1+y[1]-x[0]-z[2])*2;q=[(z[0]-x[2])/s,(y[0]+x[1])/s,s/4,(z[1]+y[2])/s]}else{const s=Math.sqrt(1+z[2]-x[0]-y[1])*2;q=[(x[1]-y[0])/s,(z[0]+x[2])/s,(z[1]+y[2])/s,s/4]}return Q.norm(q)},
   miedzy(a,b){const d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2],q=[1+d,a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];if(d<-.999)return[0,0,1,0];return Q.norm(q)}};
-let RU,RB,MO,MB,NB=21,NP;
-const SKALA={boh:1,org:1,por:1.04,szef:1.42},PLASZCZ={boh:{r:[.182,.146],t:.03,l:[.28,.27],w:[.055,.055],k:1,s:[20,7,5.2,5.2],n:1.12,g:1.16},org:{r:[.174,.138],t:.03,l:[.3,.33],w:[.058,.06],k:1,s:[23,8,4.9,5.8],n:1.12,g:1.14}},
+let RU,RB,MO,MB,NB=21,NP,WIATR=0;   // WIATR: m/s, ustawia go pogoda w grze
+const SKALA={boh:1,org:1,por:1.04,szef:1.42,str:1,dyr:1,tar:1.04,gon:1},BAZA={str:'org',dyr:'org',gon:'org',tar:'por'},PLASZCZ={boh:{r:[.182,.146],t:.03,l:[.28,.27],w:[.055,.055],k:1,s:[20,7,5.2,5.2],n:1.12,g:1.16},org:{r:[.174,.138],t:.03,l:[.3,.33],w:[.058,.06],k:1,s:[23,8,4.9,5.8],n:1.12,g:1.14}},
   NOGI=[[[13,14,.112,.075],[14,15,.075,.06]],[[17,18,.112,.075],[18,19,.075,.06]]];
 /* która część nagrania pasuje do stanu gry */
-const KLIP=(o,k)=>{const a=o.a;if(k=='boh')return a=='stoi'?'poza':a=='garda'?'poza2':a=='traf'?'garda':a=='slizg'?'unik':a;if(a=='stoi')return k=='org'?'stoi':'stoi2';if(a=='cios')return o.kc||(k=='szef'?'mlot':k=='por'?'p1':'o1');const p={garda:'g_',idzie:'i_',traf:'tr_',odskok:'od_'}[a];return p?p+k:a=='blok'?'bl_por':a};
+PLASZCZ.str=PLASZCZ.dyr=PLASZCZ.org;
+const KLIP=(o,k)=>{const a=o.a;k=BAZA[k]||k;if(k=='boh')return a=='stoi'?'poza':a=='garda'?'poza2':a=='traf'?'garda':a=='slizg'?'unik':a;if(a=='stoi')return k=='org'?'stoi':'stoi2';if(a=='cios')return o.kc||(k=='szef'?'mlot':k=='por'?'p1':'o1');const p={garda:'g_',idzie:'i_',traf:'tr_',odskok:'od_'}[a];return p?p+k:a=='blok'?'bl_por':a=='celuje'?'g_'+k:a};
 const dl=n=>RU.r[n].n/60;
 class Cialo{
   constructor(k){this.k=k;this.s=SKALA[k];this.q=Array.from({length:NB},()=>[1,0,0,0]);this.off=Array.from({length:NB},()=>[1,0,0,0]);this.oz=0;this.z=.98;this.wag=0;this.nr=-1;this.yaw=null;this.J=Array.from({length:NB},()=>[0,0,0]);this.M=new Float32Array((NB+2*NP)*12);this.fl=0;this.fv=0;this.fs=0;this.fw=0;this.ost=0;this.sk=1;this.pas=null;this.tip=[[0,0,0,0],[0,0,0,0]];this.pr=0;this.py=0}
@@ -32,9 +35,16 @@ class Cialo{
   uklad(o,dt){const s=this.s,q=this.q,J=this.J,Y=o.prz||o.poch?Q.mul([0,0,0,0],Q.os(0,0,1,this.yaw),Q.mul([0,0,0,0],Q.os(1,0,0,o.prz||0),Q.os(0,1,0,o.poch||0))):Q.os(0,0,1,this.yaw),W=this.wq??=Array.from({length:NB},()=>[1,0,0,0]),M=this.M,T=(RU.jb??=RU.jt.map((v,i)=>i==4?[v[0],v[1],v[2]-.05]:v)),y=o.y||0;
     const kol=o.nog||0;for(let b=0;b<NB;b++)Q.mul(W[b],Y,q[b]);
     J[0]=[o.x,y,o.z+this.z*s];for(let b=1;b<NB;b++){const p=RU.pa[b],a=T[b],c=T[p],v=Q.rot(W[p],[(a[0]-c[0])*s,(a[1]-c[1])*s,(a[2]-c[2])*s]),P=J[p];J[b]=[P[0]+v[0],P[1]+v[1],P[2]+v[2]]}
+    // tarcza stoi pionowo przed ciałem, a pistolet patrzy tam, gdzie strzelec; reszta ciała idzie z nagrania
+    if(this.k=='tar')this.ramie('tw',!(o.otw>0||/traf|lot|pada|wstaje/.test(o.a)),[6,7,8],1,dt,(P,w)=>{const c=o.f>0?-1:1,X=Q.rot(Y,[1,0,0]),gl=(J[4][0]-J[0][0])*X[0]+(J[4][1]-J[0][1])*X[1],e=Q.rot(Y,[Math.max(.36,gl+.2),.02*c,0]);return{E:[J[0][0]+e[0],J[0][1]+e[1],o.z+(this.z*.6+.52)*s],a:Q.norm3([.1*o.f,0,1]),n:Q.rot(Y,[.72,.69*c,.05])}});
+    if(this.k=='str')this.ramie('tw',!!o.mierz,[10,11,12],-1,dt,(P,w)=>{const m=this.mz=o.mierz||this.mz,d=Q.norm3([m[0]-P[0],-(P[1]-y)*.6,m[1]-P[2]]);return{E:P.map((v,i)=>v+d[i]*.29*s),a:d,n:[-d[2]*d[0]/(Math.hypot(d[0],d[1])||1),0,Math.hypot(d[0],d[1])]}});
     for(let b=0;b<NB;b++)this.mac(b,W[b],J[b],[T[b][0]*s,T[b][1]*s,T[b][2]*s]);
-    for(const[i,b,z]of[[0,7,1],[1,11,-1]]){const c=T[b],e=.75+.68*this.ost*this.sk,h=.72+.3*this.ost*this.sk,F=yy=>{const v=Q.rot(W[b],[.05,(yy-.48)*z,0]);return[J[b][0]+v[0],J[b][2]+v[2]+(J[b][1]+v[1]-y)*(this.ky||0)]};const a=F(e),d=F(h);this.tip[i]=[a[0],a[1],d[0],d[1]]}
+    for(const[i,b,z]of[[0,7,1],[1,11,-1]]){const c=T[b],e=.75+.68*this.ost*this.sk,h=.72+.3*this.ost*this.sk,F=yy=>{const v=Q.rot(W[b],[0,(yy-.48)*z,.07]);return[J[b][0]+v[0],J[b][2]+v[2]+(J[b][1]+v[1]-y)*(this.ky||0)]};const a=F(e),d=F(h);this.tip[i]=[a[0],a[1],d[0],d[1]]}
     const C=PLASZCZ[this.k];if(C)this.plaszcz(C,o,dt,Y,W,J)}
+  /* ręka ustawiona wprost: łokieć w punkcie E, przedramię wzdłuż a, grzbiet dłoni w stronę n */
+  ramie(k,wl,[r,p,h],sg,dt,cel){const u=this[k]=clamp((this[k]||0)+(wl?1:-1)*(dt||0)*7,0,1);if(!u)return;const w=u*u*(3-2*u),J=this.J,W=this.wq,s=this.s,T=RU.jt,C=cel(J[r],w),baza=(a,n)=>{const v=a.map(x=>x*sg),x=Q.norm3([v[1]*n[2]-v[2]*n[1],v[2]*n[0]-v[0]*n[2],v[0]*n[1]-v[1]*n[0]]),z=[x[1]*v[2]-x[2]*v[1],x[2]*v[0]-x[0]*v[2],x[0]*v[1]-x[1]*v[0]];return Q.zosi(x,v,z)},
+      mix=(b,q)=>{const a=W[b],d=a[0]*q[0]+a[1]*q[1]+a[2]*q[2]+a[3]*q[3]<0?-1:1;for(let i=0;i<4;i++)a[i]=a[i]*(1-w)+q[i]*d*w;Q.norm(a)},D=Q.norm3([0,1,2].map(i=>C.E[i]-J[r][i]));
+    mix(r,baza(D,C.n));const q=baza(C.a,C.n);mix(p,q);mix(h,q);J[p]=J[p].map((v,i)=>v*(1-w)+C.E[i]*w);const f=Q.rot(W[p],[0,1,2].map(i=>(T[h][i]-T[p][i])*s));J[h]=J[p].map((v,i)=>v+f[i])}
   mac(b,q,p,j,d,s){const M=this.M,o=b*12,[w,x,y,z]=q,r=[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)];if(s)for(let c=0;c<3;c++){const t=(r[c]*d[0]+r[3+c]*d[1]+r[6+c]*d[2])*(s-1);r[c]+=d[0]*t;r[3+c]+=d[1]*t;r[6+c]+=d[2]*t}for(let k=0;k<3;k++){M[o+k*4]=r[k*3];M[o+k*4+1]=r[k*3+1];M[o+k*4+2]=r[k*3+2];M[o+k*4+3]=p[k]-(r[k*3]*j[0]+r[k*3+1]*j[1]+r[k*3+2]*j[2])}}
   /* pasy płaszcza: dwa ogniwa na pas, ciążenie, opór powietrza, zderzenia z nogami */
   plaszcz(C,o,dt,Y,W,J){   // przy salcie i przewrocie materiał trzyma się obrotu bioder
@@ -45,8 +55,8 @@ const n=NP,h=RU.jt[0][2],S=this.pas,sw=[];const K=[];
     // w pionie materiał jedzie razem z ciałem, więc przy opadaniu tylko się unosi, a nie podwija do pasa
     {const dz=J[0][2]-(this.jz??J[0][2]);this.jz=J[0][2];if(dz<0&&dz>-.6&&prz<.5)for(const z of this.pas)for(const k of['p1','o1','p2','o2'])z[k][2]+=dz*.82}
     const Z=this.pas,m=dt>0?Math.max(1,Math.ceil(dt/.0085)):0,h1=m?dt/m:0,pk=o.z>o.gr+.08?clamp((.7-Math.min(Math.abs(J[13][2]-J[15][2]),Math.abs(J[17][2]-J[19][2]))/this.s)/.25,0,1):0,kap=[[13,14,.118,.085],[14,15,.09,.075],[17,18,.118,.085],[18,19,.09,.075]];
-    for(let it=0;it<m;it++){for(let k=0;k<n;k++){const e=K[k],z=Z[k];for(const[p,oo,c0,sp,mx]of[[z.p1,z.o1,e.P,C.s[0],C.l[0]],[z.p2,z.o2,z.p1,C.s[1],C.l[1]*(1-.42*pk)]]){const r=c0===e.P?[e.B[0]-e.A[0],e.B[1]-e.A[1],e.B[2]-e.A[2]]:[e.D[0]-e.B[0],e.D[1]-e.B[1],e.D[2]-e.B[2]],v=Q.rot(Y,r),dr=Math.exp(-h1*C.s[2]);
-          for(let i=0;i<3;i++){const vel=(p[i]-oo[i])*dr,ac=(c0[i]+v[i]-p[i])*sp*(1+prz*4)+(i==2?-C.s[3]*(1-prz):0);oo[i]=p[i];p[i]+=vel+ac*h1*h1}
+    this.cw=(this.cw||0)+(dt||0);for(let it=0;it<m;it++){for(let k=0;k<n;k++){const e=K[k],z=Z[k],wi=WIATR*(.2+.11*Math.sin(this.cw*10+k*1.4));for(const[p,oo,c0,sp,mx]of[[z.p1,z.o1,e.P,C.s[0],C.l[0]],[z.p2,z.o2,z.p1,C.s[1],C.l[1]*(1-.42*pk)]]){const r=c0===e.P?[e.B[0]-e.A[0],e.B[1]-e.A[1],e.B[2]-e.A[2]]:[e.D[0]-e.B[0],e.D[1]-e.B[1],e.D[2]-e.B[2]],v=Q.rot(Y,r),dr=Math.exp(-h1*C.s[2]);
+          for(let i=0;i<3;i++){const vel=(p[i]-oo[i])*dr,ac=(c0[i]+v[i]-p[i])*sp*(1+prz*4)+(i==2?-C.s[3]*(1-prz)+Math.abs(wi)*.25:i==0?wi*(c0===e.P?2.2:1.35):0);oo[i]=p[i];p[i]+=vel+ac*h1*h1}
           if(prz<.3){const mz=c0[2]-(c0===e.P?-.015:mx*.12);if(p[2]>mz){p[2]+=(mz-p[2])*.5;oo[2]+=(p[2]-oo[2])*.5}}
           const g=.035+(c0===e.P?.02:0);if(p[2]<o.gr+g)p[2]=o.gr+g;
           // noga pod materiałem: wypycha pas na zewnątrz na swojej wysokości, więc płaszcz układa się na udzie
