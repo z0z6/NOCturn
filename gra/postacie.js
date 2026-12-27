@@ -43,10 +43,10 @@ class Cialo{
     if(this.k=='zar'||this.k=='szp')this.gest(o,dt,Y);
     if(this.k=='str'||this.k=='cyb')this.ramie('tw',!!o.mierz,[10,11,12],-1,dt,(P,w)=>{const m=this.mz=o.mierz||this.mz,d=Q.norm3([m[0]-P[0],-(P[1]-y)*.6,m[1]-P[2]]);return{E:P.map((v,i)=>v+d[i]*.29*s),a:d,n:[-d[2]*d[0]/(Math.hypot(d[0],d[1])||1),0,Math.hypot(d[0],d[1])]}});
     for(let b=0;b<NB;b++)this.mac(b,W[b],J[b],[T[b][0]*s,T[b][1]*s,T[b][2]*s]);
-    // ostrza: stała krzywizna szabli i ugięcie, które rośnie z szybkością zamachu; koniec ostrza zostaje w tyle za ruchem
+    // ostrza zagięte ku wewnętrznej stronie dłoni, jak sierp: w ciosie do przodu sztych wyprzedza rękę i zagarnia; im szybszy zamach, tym mocniejsze zagięcie
     if(this.k=='boh')for(const[i,b,z]of[[0,7,1],[1,11,-1]]){const c=T[b],D=.68*this.ost*this.sk,G=this.gie,q=i*2,R=Q.rot(W[b],[0,.95*z,.07]),P=[J[b][0]+R[0]-J[0][0],J[b][1]+R[1]-J[0][1],J[b][2]+R[2]-J[0][2]],A=this.kon[i];
-      if(A&&dt>0){const v=P.map((p,k)=>clamp((p-A[k])/dt,-34,34)),X=Q.rot(W[b],[1,0,0]),N=Q.rot(W[b],[0,0,1]),vx=v[0]*X[0]+v[1]*X[1]+v[2]*X[2],vz=v[0]*N[0]+v[1]*N[1]+v[2]*N[2],u=1-Math.exp(-dt*(Math.abs(vx)+Math.abs(vz)>8?34:13));
-        G[q]+=(-.105-.0062*Math.max(0,vx)-.003*Math.max(0,-vx)-G[q])*u;G[q+1]+=(-.0052*vz-G[q+1])*u}else if(!A)G[q]=-.105;this.kon[i]=P;
+      if(A&&dt>0){const v=P.map((p,k)=>clamp((p-A[k])/dt,-34,34)),w=Math.min(34,Math.hypot(...v)),u=1-Math.exp(-dt*(w>8?34:13));
+        G[q+1]+=(-.105-.0058*w-G[q+1])*u}else if(!A)G[q+1]=-.105;this.kon[i]=P;
       const F=u=>{const e=u*u*Math.min(1.5,this.ost*this.sk),v=Q.rot(W[b],[G[q]*e,(.27+D*u)*z,.07+G[q+1]*e]);return[J[b][0]+v[0],(J[b][2]+v[2])*.99255+(J[b][1]+v[1])*.12187]},a=F(1),d=F(.42);this.tip[i]=[a[0],a[1],d[0],d[1]]}
     const C=PLASZCZ[this.k];if(C)this.plaszcz(C,o,dt,Y,W,J)}
   /* strzał: ramię prosto na cel (kierunek w płaszczyźnie obrazu), druga ręka podpiera nadgarstek albo strzela w przeciwną stronę
