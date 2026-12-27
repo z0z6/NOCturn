@@ -107,7 +107,7 @@ def glowa_org(W,c,R,s=1.06):
 TO=Tors([(-.02,.145,.112),(.06,.148,.114),(.13,.15,.115),(.25,.17,.125),(.37,.2,.14),(.45,.214,.137),(.52,.186,.112),(.57,.115,.09)])
 def organizacja(typ='org'):
     """org: czarny trencz i pałka; str: jasny trencz, pas z ładunkami i długi pistolet; dyr: biały płaszcz i długie czerwone ostrze"""
-    ton,kap,wst,spo=dict(org=(.085,.085,.012,.03),str=(.13,.02,.6,.018),dyr=(.82,.82,.02,.02))[typ]
+    ton,kap,wst,spo=dict(org=(.085,.085,.012,.03),str=(.13,.02,.6,.018),dyr=(.82,.82,.02,.02),cien=(.028,.028,.6,.02),lac=(.15,.15,.02,.05),cen=(.07,.07,.02,.03))[typ]; dl_=1.46 if typ=='cien' else 1   # dl_: długość płaszcza
     p,j=szkielet({}); j['hd']=j['hd']-V((0,0,.05)); W=swiat(0,0,0); up=Zz; H,N=j['pel'],j['nb']; T=toon('trencz',ton); P=TO.przod
     b=Body()
     for n in'lr':
@@ -141,7 +141,7 @@ def organizacja(typ='org'):
         for t in range(n+1): a=.5+(2*pi-1.)*t/n; b_=max(0,-cos(a)); L.append(N+V((cos(a)*(.082+.04*v)-.012+.012*b_*(1-v),sin(a)*(.096+.052*v),.02+.052*b_-(.052+.012*b_)*v)))
     q.v+=L; q.f+=[(i+r*(n+1)+t,i+r*(n+1)+t+1,i+(r+1)*(n+1)+t+1,i+(r+1)*(n+1)+t) for r in range(4) for t in range(n)]; ms(q,'kolnierzo',T,W,.007,.9)
     # dół płaszcza
-    wv=lambda a,ph:1+.055*sin(a*5+ph); f=Body(); f.loft([(H+up*.12,.16,.125,up),(H+up*.03,.18,.143,up),(H-up*.1,.208,.176,up,lambda a:wv(a,1)),(H-up*.26,.24,.214,up,lambda a:wv(a,2)),(H-up*.42,.272,.25,up,lambda a:1+.085*sin(a*5+2.2)),(H-up*.6,.305,.288,up,lambda a:1+.11*sin(a*5+2.5))],48,False)
+    wv=lambda a,ph:1+.055*sin(a*5+ph); f=Body(); f.loft([(H+up*.12,.16,.125,up),(H+up*.03,.18,.143,up),(H-up*.1,.208,.176,up,lambda a:wv(a,1)),(H-up*.26*dl_,.24,.214,up,lambda a:wv(a,2)),(H-up*.42*dl_,.272,.25,up,lambda a:1+.085*sin(a*5+2.2)),(H-up*.6*dl_,.305,.288,up,lambda a:1+.11*sin(a*5+2.5))],48,False)
     f.f=[q for i,q in enumerate(f.f) if i<48 or abs(((i%48)+.5)/48*360-270)>31]; f.make('kurtka',T,W,solid=.011)
     # pasek z klamrą, guziki, pagony, paski na mankietach
     q=Body(); q.loft([(H+up*.068,.181,.143,up),(H+up*.112,.172,.135,up)],40,False); q.make('pas',toon('pasekt',.045),W,solid=.009)
@@ -154,7 +154,9 @@ def organizacja(typ='org'):
     ms(q,'pagony',T,W,.007); q=Body(); g=Body()
     for n in'lr': E,w=j[n+'e'],j[n+'w']; d=w-E; q.loft([(E+d*.83,.0705,.0725,d),(E+d*.91,.0715,.0735,d)],22,False); g.ball(E+d*.87+V((-.0,0,-.0745)),.011,.011,.006)
     q.make('mankiet',toon('pasekt',.045),W,solid=.005); g.make('szwyo',toon('guzik',.4),W)
-    rekawice(j,W,.03,.98); R=rotR(j); glowa_org(W,j['hd'],R); fedora(W,j['hd']+R@V((-.014,0,.076)),R,.985,ton=kap,wst=wst)
+    rekawice(j,W,.03,.98); R=rotR(j)
+    if typ in DOD: DOD[typ](j,W,R); return
+    glowa_org(W,j['hd'],R); fedora(W,j['hd']+R@V((-.014,0,.076)),R,.985,ton=kap,wst=wst)
     if typ=='str':   # długi pistolet w osi przedramienia, bandolier z ładunkami
         dd=j['rd']; o=j['rw']+dd*.08; g=Geo(); g.m=W; ci=toon('czarnap',.02); me=toon('metalb',.3); bi=toon('metalj',.55); K=lambda m,y0,y1,x0,x1,z0,z1: g.box(m,min(x0,x1),min(-y0,-y1)+o.y,z0+o.z,abs(x1-x0),abs(y1-y0),z1-z0)
         K(ci,-.045,.24,.035,.078,-.024,.03); K(me,-.02,.2,.078,.09,-.014,.02); g.rod(bi,o+V((.056,-.24,.006)),o+V((.056,-.62,.006)),.0135,12); g.rod(ci,o+V((.056,-.5,.006)),o+V((.056,-.64,.006)),.021,12); g.rod(MT['czerw'],o+V((.056,-.26,.034)),o+V((.056,-.46,.034)),.005,8); [g.rod(me,o+V((.056,-.27-.055*q,.006)),o+V((.056,-.285-.055*q,.006)),.0195,12) for q in range(4)]
@@ -176,9 +178,10 @@ def organizacja(typ='org'):
     g.rod(ci,o-q*.1,o+q*.12,.0145,12); g.rod(me,o-q*.115,o-q*.1,.018,12); g.rod(me,o+q*.12,o+q*.132,.027,14); [g.rod(me,o+q*(.02*k-.09),o+q*(.02*k-.086),.0158,12) for k in range(10)]
     g.rod(toon('trzonb',.09),o+q*.132,o+q*.5,.0135,12); g.rod(me,o+q*.5,o+q*.515,.018,12); g.rod(MT['czerw'],o+q*.515,o+q*.76,.0155,12); g.rod(me,o+q*.76,o+q*.775,.0175,12); [setattr(x,'name','bron') for x in g.out()]
 # ---------------------------------------------------------------- Porządkowy i Egzekutor
+DOD={}   # głowy, broń i dodatki nowych frakcji (frakcje_t.py)
 TP=Tors([(-.02,.148,.115),(.06,.152,.118),(.13,.156,.12),(.25,.178,.13),(.37,.208,.145),(.45,.22,.142),(.52,.188,.115),(.57,.11,.088)])
-def pancerny(k=1,szef=False):
-    p,j=szkielet({}); j['hd']=j['hd']-V((0,0,.05)); W=swiat(0,0,0)@M.Scale(k,4); up=Zz; H,N=j['pel'],j['nb']; T1=toon('plyta1',.13 if not szef else .07); T2=toon('plyta2',.045); T3=toon('krawp',.42); G=1.24 if szef else 1.0
+def pancerny(k=1,szef=False,typ='',bez=()):
+    p,j=szkielet({}); j['hd']=j['hd']-V((0,0,.05)); W=swiat(0,0,0)@M.Scale(k,4); up=Zz; H,N=j['pel'],j['nb']; T1=toon('plyta1',.13 if not szef else .07); T2=toon('plyta2',.045); T3=toon('krawp',.42); G=1.24 if szef else 1.16 if typ=='trn' else 1.0
     OF=.02 if szef else 0; KO_=dict(la=6,lp=7,ra=10,rp=11,lu=13,lg=14,ru=17,rg=18); PL={}   # płyty zbierane według kości i odcienia
     def pl(ko,t=1): return PL.setdefault((ko,t),Body())
     # kombinezon pod pancerzem
@@ -226,7 +229,10 @@ def pancerny(k=1,szef=False):
             o=.03*i; rr=(.116-.006*i)*(1.12 if szef else 1); skorupa(pl(ba,1 if i%2==0 or szef else 2),S+Y*(-.075+o*1.25),S+Y*(.03+o*1.6),[(0,rr*.93),(.35,rr),(1,rr*.93)],up,1.42-.1*i,.12,.18,n=20,sr=V((0,0,-.012-.006*i)))
         c=Body(); dlonie=c
     rekawice(j,W,.035,1.06)
-    for (ko,t),b_ in PL.items(): ms(b_,f'plyta{t}@{ko}',{1:T1,2:T2,3:T3}[t],W,.009*k if t<3 else 0,.5)
+    for (ko,t),b_ in PL.items():
+        if ko in bez: continue
+        ms(b_,f'plyta{t}@{ko}',{1:T1,2:T2,3:T3}[t],W,.009*k if t<3 else 0,.5)
+    if typ in DOD: DOD[typ](j,W,rotR(j),k); return
     # hełm: gładka skorupa, osłona szczęki, wizjer, tarcze przy uszach, grzebień
     R=rotR(j); c=j['hd']; f=lambda x,y,z:V(c)+R@V((x,y,z)); h=Body(); B=lambda x,y,z,a,q,e:h.ball(f(x,y,z),a,q,e,R,20,14)
     B(-.014,0,.034,.127,.108,.118); B(.02,0,-.01,.1,.092,.1); B(-.03,0,-.035,.095,.09,.08); h.make('helm@4',toon('helmb',.12 if not szef else .06),W,.0075*k,8)

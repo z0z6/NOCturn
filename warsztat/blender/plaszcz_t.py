@@ -116,7 +116,7 @@ def bohater_plaszcz(jasny=.165):
     # ostrza: leżą w osi przedramienia, nad grzbietem dłoni; w grze chowają się w prowadnicy
     g=Body(); e=Body(); Zz=V((0,0,1)); X=V((1,0,0))
     for n in'lr':
-        w,d=j[n+'w'],j[n+'d']; o=w+Zz*.0705-d*.1; pr_=[(0,.0185),(.16,.0195),(.42,.0225),(.62,.021),(.7,.0165),(.78,.0)]; i=len(g.v)
+        w,d=j[n+'w'],j[n+'d']; o=w+Zz*.0705-d*.1; pr_=[(0,.0185),(.1,.0195)]+[(.1+.05*q,.0195+.0065*sin(pi*q/12)) for q in range(1,11)]+[(.65,.0215),(.69,.0175),(.73,.0115),(.76,.0055),(.78,.0)]; i=len(g.v)
         for l,a in pr_: g.v+=[o+d*l+X*a,o+d*l+Zz*.0062*(a/.02),o+d*l-X*a*(.9 if l<.7 else .4),o+d*l-Zz*.0062*(a/.02)]
         g.f+=[(i+3,i+2,i+1,i)]+[(i+q*4+a,i+q*4+(a+1)%4,i+(q+1)*4+(a+1)%4,i+(q+1)*4+a) for q in range(len(pr_)-1) for a in range(4)]
         for a,c in zip(pr_,pr_[1:]): e.limb(o+d*a[0]+X*a[1],o+d*c[0]+X*c[1],[(0,.0032),(1,.0032 if c[1] else .0012)])

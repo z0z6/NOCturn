@@ -1,4 +1,4 @@
-import sys,time,os; from postac import *
+import sys,time,os; from postac import *; from jutro import *
 def przekatny(g,m): g.m=m
 def ulica(seed=4,x0=-14,x1=46,slupy=True):
     R=random.Random(seed); g=Geo(); dk=toon('ciemny',.05); tr=toon('listwa',.7); bt=toon('beton',.42)
@@ -16,20 +16,16 @@ def ulica(seed=4,x0=-14,x1=46,slupy=True):
             g.m=M.Translation((x,y,0)); 
             if y<30: facade(g,R,w,h,MT[R.choice(['mur','mur2','mur3'])],.3,ac=False,det=0,fl=2.9)
             else:
-                g.box(toon('dal',.3),0,0,0,w,10,h); m=int(w/1.3); 
-                for a in range(m):
-                    for b in range(int(h/2.2)):
-                        if R.random()<.45: g.box(MT['okno'],.35+a*1.3,-.06,1+b*2.2,.6,.05,1.1)
-                if R.random()<.6: g.rod(dk,(w/2,3,h),(w/2,3,h+R.uniform(4,11)),.16,5,.04)
+                g.m=M(); wieza(g,R,x,y,w,10,h,toon('dal',.3),1.5)
             if y<40 and R.random()<.5:   # zbiornik na dachu
-                a=w*.3; g.rod(dk,(a,2,h+1.4),(a,2,h+3.6),1.2,14); g.rod(tr,(a,2,h+3.6),(a,2,h+4.5),1.35,14,.05); [g.rod(dk,(a+q,2+z,h),(a+q,2+z,h+1.5),.08,5) for q in(-.8,.8) for z in(-.8,.8)]
+                zbiornik(g,w*.3,2,h,h+1.4,h+3.6,1.2)
     g.m=M()
     for x,f in((-6.5,1),(5.6,1),(17.5,1),(29,1),(40,1)): lampa(g,x,2.6,f)
     smietnik(g,-1.2,4.2); smietnik(g,8.0,4.3,.8); smietnik(g,24,4.2)
-    for k in range(5 if slupy else 0): x=-9+k*12.5; g.rod(dk,(x,-3.3,0),(x,-3.3,9),.13,10);
-    for k in range(4):   # przewody nad ulicą
-        z=6.4+k*.42; a=[(x0+q*2.5,-3.2+k*.5,z-.5*abs(sin(q*pi/5))) for q in range(28)]; [g.rod(dk,u,v,.018,4) for u,v in zip(a,a[1:])]
-    for x in(3.4,3.9,4.4,14.2,14.7,26,26.5): g.rod(dk,(x,3.1,.16),(x,3.1,1.0),.06,8); g.rod(tr,(x,3.1,.8),(x,3.1,.88),.064,8)
+    for x,y,z,d in((14,9.5,11.5,1),(31,13,16.5,-1),(52,10,13.5,1),(23,16,22,-1)):   # ślizgacze nad ulicą
+        g.m=M.Translation((x,y,z))@M.Scale(d,4,V((1,0,0))); auto(g,-2.2,-.8,.09) if d>0 else furgon(g,-2.3,-.9)
+    g.m=M()
+    for x in(3.4,3.9,4.4,14.2,14.7,26,26.5): slupek(g,x,3.1,1.0)
     # szyldy
     for x,t,z in((8.7,'HOTEL',4.6),(-2.9,'APTEKA',4.2),(30.3,'BAR',4.2)):
         h=len(t)*.78+.4; g.box(dk,x-.45,4.2,z,.9,.25,h); [g.box(tr,x+q,4.17,z-.03,.05,.3,h+.06) for q in(-.48,.43)]; [g.rod(dk,(x,4.4,z+q),(x,5.8,z+q),.04) for q in(.4,h-.4)]
@@ -118,8 +114,6 @@ def naprzeciw(seed=11):
     g.m=M()
     for k in range(16):
         x=150+R.uniform(0,70); y=-75+k*10+R.uniform(-3,3); h=R.uniform(18,44)*(.5 if abs(y+2)<18 else 1.1); g.box(toon('dal',.3),x,y,0,8,R.uniform(6,10),h); g.rod(toon('ciemny',.05),(x,y+3,h),(x,y+3,h+R.uniform(3,9)),.18,5,.04)
-    dk=toon('ciemny',.05)
-    for k in range(5): x=6+k*11; a=[(x,-8+q*1.4,8.6-1.1*sin(q*pi/10)+k*.1) for q in range(11)]; [g.rod(dk,u,v,.02,4) for u,v in zip(a,a[1:])]
     g.out()
 def ujB(frames,fps,out,w=1280,h=544,smp=6):
     reset(); materialy(); FOG.update(a=16,b=120,c=.5); reset(); materialy(); s=setup(w,h,smp); sky(.5,.2); ulica(4,-14,60,False); naprzeciw(); ksiezyc((300,12,78),50,7,'x'); AK=swiatla(rim=(-.8,.42,-.4),front=(-.75,-.6,-.45),k=1,env=(-.78,.3,-.5),e=5.4)

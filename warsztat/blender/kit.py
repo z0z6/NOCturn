@@ -34,7 +34,7 @@ def toon(name,a,size=.92,spec=0,brick=None,fold=0):
     if brick:
         g=N('ShaderNodeNewGeometry'); mp=N('ShaderNodeSeparateXYZ'); L(g.outputs['Position'],mp.inputs[0]); ad=N('ShaderNodeMath'); L(mp.outputs[0],ad.inputs[0]); L(mp.outputs[1],ad.inputs[1])
         cb=N('ShaderNodeCombineXYZ'); L(ad.outputs[0],cb.inputs[0]); L(mp.outputs[2],cb.inputs[1])
-        b=N('ShaderNodeTexBrick'); L(cb.outputs[0],b.inputs['Vector']); b.inputs['Color1'].default_value=(a,a,a,1); b.inputs['Color2'].default_value=(a*.72,a*.72,a*.72,1); b.inputs['Mortar'].default_value=(brick,)*3+(1,); b.inputs['Scale'].default_value=2.2; b.inputs['Mortar Size'].default_value=.018
+        b=N('ShaderNodeTexBrick'); L(cb.outputs[0],b.inputs['Vector']); b.inputs['Color1'].default_value=(a,a,a,1); b.inputs['Color2'].default_value=(a*.72,a*.72,a*.72,1); b.inputs['Mortar'].default_value=(brick,)*3+(1,); b.offset=0; b.inputs['Scale'].default_value=.36; b.inputs['Mortar Size'].default_value=.0075; b.inputs['Brick Width'].default_value=.7; b.inputs['Row Height'].default_value=.29
         L(b.outputs['Color'],s.inputs['Color'])
     if spec:
         gl=N('ShaderNodeBsdfAnisotropic') if False else N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.18; x=N('ShaderNodeMixShader'); x.inputs[0].default_value=spec; L(r,x.inputs[1]); L(gl.outputs[0],x.inputs[2]); r=x.outputs[0]
@@ -114,53 +114,8 @@ def sky(lo,hi):
     t=bpy.context.scene.world.node_tree; t.nodes.clear(); N=t.nodes.new; L=t.links.new; o=N('ShaderNodeOutputWorld'); b=N('ShaderNodeBackground'); g=N('ShaderNodeTexCoord'); s=N('ShaderNodeSeparateXYZ'); L(g.outputs['Generated'],s.inputs[0]); r=N('ShaderNodeValToRGB'); r.color_ramp.interpolation='CONSTANT'; e=r.color_ramp.elements; e[0].color=(lo,lo,lo,1); e[1].position=.12; q=lo*.6+hi*.4; e[1].color=(q,q,q,1); x=e.new(.27); x.color=(hi,hi,hi,1); L(s.outputs[2],r.inputs[0])
     lp=N('ShaderNodeLightPath'); mx=N('ShaderNodeMath'); mx.operation='MAXIMUM'; L(lp.outputs['Is Camera Ray'],mx.inputs[0]); L(lp.outputs['Is Glossy Ray'],mx.inputs[1]); L(mx.outputs[0],b.inputs[1]); L(r.outputs[0],b.inputs[0]); L(b.outputs[0],o.inputs[0])
 # ---------- miasto
-def facade(g,R,w,h,wall,lit=.35,esc=False,ac=True,fl=3.2,z0=0,shop=None,det=1):
-    """ściana w układzie lokalnym: x wzdłuż, przód ku -y"""
-    dk=toon('ciemny',.05); tr=toon('listwa',.7); gl=MT['szyba']; wn=[MT['okno'],MT['okno2']]
-    g.box(wall,0,0,z0,w,8,h-z0)
-    n=max(2,int(w/1.9)); st=w/n; zf=z0+(3.9 if shop else 1.1); 
-    g.box(tr,-.15,-.3,h-.35,w+.3,.5,.35); g.box(tr,-.08,-.16,h-.8,w+.16,.3,.12)
-    if det: 
-        for q in(0,w-.35): g.box(tr,q,-.1,z0,.35,.2,h-z0-.8)
-    f=0; z=zf
-    while z+2<h-.8:
-        if det: g.box(tr,0,-.09,z-.62,w,.12,.1)
-        for k in range(n):
-            x=st*(k+.5)-.5; ww,wh=1.0,1.65
-            on=R.random()<lit
-            g.box(tr,x-.1,-.12,z-.1,ww+.2,.13,wh+.2); g.box(R.choice(wn) if on else gl,x,-.135,z,ww,.02,wh)
-            g.box(dk,x+ww/2-.025,-.165,z,.05,.04,wh); g.box(dk,x,-.165,z+wh*.62,ww,.04,.05); g.box(tr,x-.18,-.26,z-.18,ww+.36,.26,.09)
-            if on and R.random()<.55:
-                for q in range(R.randint(3,9)): g.box(dk,x,-.16,z+wh-.1-q*.13,ww,.03,.06)
-            if ac and not on and R.random()<.22: g.box(tr,x+.1,-.62,z-.12,.8,.5,.52); g.box(dk,x+.2,-.64,z-.04,.6,.03,.36)
-        f+=1; z+=fl
-    if esc:
-        x0=w*.5-1.9; z=zf-.2; k=0
-        while z+2<h-1:
-            for q in range(9): g.box(dk,x0,-1.25+q*.13,z,3.8,.05,.05)
-            for y in(-1.25,): 
-                g.box(dk,x0,y,z+.95,3.8,.04,.04); g.box(dk,x0,y,z+.5,3.8,.03,.03)
-                for q in range(14): g.box(dk,x0+q*3.76/13,y,z,.03,.03,.97)
-            a,b=(x0+.3,x0+3.4) if k%2 else (x0+3.4,x0+.3)
-            for y in(-1.0,-.5):
-                g.rod(dk,(a,y,z),(b,y,z+fl),.035,4)
-            for q in range(12): 
-                u=q/12; g.box(dk,a+(b-a)*u-.12,-1.0,z+fl*u,.24,.5,.035)
-            z+=fl;k+=1
-    if shop:
-        g.box(dk,.3,-.1,z0,w-.6,.12,3.3); g.box(MT['okno'],.6,-.14,z0+.6,w*.62,.03,2.0); g.box(dk,w*.72,-.14,z0,1.05,.04,2.3); g.box(MT['okno2'],w*.72+.15,-.17,z0+1.1,.75,.03,1.0)
-        for k in range(int(w*.62/.9)+1): g.box(dk,.6+k*.9,-.19,z0+.6,.06,.05,2.0)
-        m=int(w*.66/.4)
-        for k in range(m):
-            x=.45+k*.4; g.add(tr if k%2 else dk,[(x,-.12,z0+3.0),(x+.4,-.12,z0+3.0),(x+.4,-1.15,z0+2.55),(x,-1.15,z0+2.55),(x,-1.15,z0+2.33),(x+.4,-1.15,z0+2.33)],[(0,1,2,3),(3,2,5,4)])
-def lampa(g,x,y,f=1,h=5.6):
-    dk=toon('ciemny',.05); g.rod(dk,(x,y,0),(x,y,h),.07,8,.05); g.rod(dk,(x,y,h),(x+1.3*f,y,h+.35),.045); g.box(dk,x+1.0*f-.3,y-.14,h+.25,.75,.28,.12); g.box(MT['okno'],x+1.0*f-.22,y-.1,h+.22,.6,.2,.04); g.box(dk,x-.14,y-.14,0,.28,.28,.5)
 def snop(x,y,h,r,col=None,mat=None):
     me=D.meshes.new('sn'); bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=False,segments=32,radius1=r,radius2=.12,depth=h); bm.to_mesh(me); bm.free(); o=obj('sn',me,mat or shaft('snop',(1,1,1),.16),col); o.location=(x,y,h/2); tylko_kamera(o); return o
-def smietnik(g,x,y,s=1):
-    a=toon('metal',.32); dk=toon('ciemny',.05); g.box(a,x,y,.18,1.9*s,1.1,1.05); g.box(dk,x-.06,y-.06,1.23,1.9*s+.12,1.22,.1)
-    for k in range(5): g.box(dk,x+.18+k*.36*s,y-.05,.25,.07,.06,.9)
-    for q in(.15,1.65*s): g.rod(dk,(x+q,y+.2,.1),(x+q+.1,y+.2,.1),.1,10)
 def ksiezyc(c,r,seed=3,os='y'):
     F=(lambda x,y,z:V((x,y,z))) if os=='y' else (lambda x,y,z:V((y,-x,z)))
     mt=fakelit('ksiezyc',F(-.25,-1,.35),1,.45); me=D.meshes.new('k'); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=5,radius=r); bm.to_mesh(me); bm.free(); o=obj('ks',me,mt); o.location=c
@@ -187,5 +142,5 @@ def pada(t,v=11):
     for o,k,H,tl in DESZCZ:
         z=(t*v)%H; o.location=(-tl*z,0,-z); k.location=(-tl*(z-H),0,H-z)
 def materialy():
-    emit('okno',1.0,1.0); emit('okno2',.75,.8); toon('szyba',.04,spec=.35); toon('ciemny',.05); toon('listwa',.7); toon('metal',.32); toon('mur',.3,brick=.1); toon('mur2',.5,brick=.25); toon('mur3',.16,brick=.42); toon('beton',.42); wet()
+    emit('okno',1.0,1.0); emit('okno2',.75,.8); toon('szyba',.04,spec=.35); toon('ciemny',.05); toon('listwa',.7); toon('metal',.32); toon('mur',.3,brick=.1); toon('mur2',.5,brick=.2); toon('mur3',.17,brick=.05); toon('beton',.42); wet()
     emit('cyan',(.0,.42,1),1.6,0); emit('cyanj',(.55,.95,1),1.4,0); emit('czerw',(1,.02,.07),1.4,0)
