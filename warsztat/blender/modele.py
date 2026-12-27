@@ -1,5 +1,5 @@
 """Modele z Blendera do gry na żywo: siatka w pozie T, wagi do kości, materiały"""
-import sys,json,struct; from wrogowie_t import *
+import sys,json,struct; from wrogowie_t import *; from frakcje_t import *
 KO=['pel','brz','kla','szy','glo','lob','lra','lpr','ldl','rob','rra','rpr','rdl','lud','lgo','lst','lpa','rud','rgo','rst','rpa']
 def segm(j):
     z=lambda a,b:(np.array(j[a]),np.array(j[b])); f=lambda v:np.array(v); h=j['pel'].z
@@ -20,13 +20,17 @@ def mat(m):
     if q not in MAT: MAT.append(q)
     return MAT.index(q)
 NS=12
-BAZA=dict(str='org',dyr='org',tar='por',gon='org')   # te same kości i zasady wag co typ podstawowy
-TYPY=('boh','org','por','szef','str','dyr','tar','gon')
+BAZA=dict(str='org',dyr='org',tar='por',gon='org',cien='org',lac='org',cen='org',cyb='por',trn='por',szp='tan',plu='tan')   # te same kości i zasady wag co typ podstawowy
+TYPY=('boh','org','por','szef','str','dyr','tar','gon','cien','lac','cyb','trn','szp','plu','cen','zar')
+WZROST=dict(szef=1.42,por=1.04,tar=1.04,cyb=1.04,trn=1.16,szp=1.1)   # to samo co SKALA w postacie.js
+PAS1=dict(cien=.42,zar=.42)   # długość górnego ogniwa płaszcza, jak l[0] w PLASZCZ
 def zrob(co):
-    reset(); materialy(); setup(10,10,1); j=szkielet({})[1]; typ=co; co=BAZA.get(co,co); k=1.42 if co=='szef' else 1.04 if co=='por' else 1; j={a:b*k if a not in('up','fw','sd','nu','ld','rd') else b for a,b in j.items()}
+    reset(); materialy(); setup(10,10,1); j=szkielet({})[1]; typ=co; co=BAZA.get(co,co); k=WZROST.get(typ,1); j={a:b*k if a not in('up','fw','sd','nu','ld','rd') else b for a,b in j.items()}
     keep=set(D.objects); PLA=None
     if co=='boh': bohater_plaszcz()
     elif typ=='gon': goniec()
+    elif typ in('szp','plu','zar'): dict(szp=szpon,plu=plujka,zar=zarzadca)[typ]()
+    elif typ in('cyb','trn'): pancerny(k,typ=typ,bez=(10,11,14) if typ=='cyb' else ())
     elif co=='org': organizacja(typ)
     else:
         pancerny(k,co=='szef')
@@ -34,9 +38,11 @@ def zrob(co):
     dg=bpy.context.evaluated_depsgraph_get(); S=segm(szkielet({})[1]); S=[(a*k,b*k) for a,b in S]; LT=[];VV=[];NN=[];MM=[];WI=[];WW=[];BL=[];n=0; cnt=0
     for o in sorted(set(D.objects)-keep,key=lambda o:o.name):
         if o.type!='MESH': continue
-        nm=o.name.split('.')[0]; ko=int(nm.split('@')[1]) if '@' in nm else -1; dec=dict(cialo=.10,kurtka=1,gl=.16,szyja=.4,denko=.55,lamowka=.3,usta=.5,trzon=1,ucho=.5,uchol=.6,rekaw=.3,buty=.3,nogi=.12,gb=.55 if co=='boh' else .5,helm=.3,plaszcz=.6,gora=.16,kaptur=.3,rekawice=.3,but2=.34).get(nm.split('@')[0],1)
+        nm=o.name.split('.')[0]; ko=int(nm.split('@')[1]) if '@' in nm else -1; dec=dict(cialo=.10,kurtka=1,gl=.16,szyja=.4,denko=.55,lamowka=.3,usta=.5,trzon=1,ucho=.5,uchol=.6,rekaw=.3,buty=.3,nogi=.12,gb=.55 if co=='boh' else .5,helm=.3,plaszcz=.6,gora=.16,kaptur=.3,rekawice=.3,but2=.34,pecherz=.6,szpony=.6,wieniec=.5,anteny=.5).get(nm.split('@')[0],1)
         if co!='boh' and nm=='sznurowki': dec=.4
-        if typ in BAZA and dec<.6: dec*=.72   # nowi przeciwnicy: lżejsza siatka
+        if typ in('szp','plu'): dec={'cialo':.24,'gb':.3}.get(nm,dec)
+        if nm.split('@')[0] in('zeby','szwyz'): dec=.4
+        elif typ in BAZA and typ not in('szp','plu') and dec<.6: dec*=.72   # nowi przeciwnicy: lżejsza siatka
         if dec<1: q=o.modifiers.new('d','DECIMATE'); q.ratio=dec; dg.update()
         ev=o.evaluated_get(dg); me=ev.to_mesh(); me.calc_loop_triangles(); P=np.array([v.co[:] for v in me.vertices]); LT.append((len(me.loop_triangles),nm)); 
         try: CN=np.array([c.vector[:] for c in me.corner_normals])
@@ -81,8 +87,8 @@ def zrob(co):
                 W[:,13:]=0; W[Dm[:,:13].argmin(1)>=0]; 
         # paski płaszcza
         E=np.zeros((len(P),2*NS))
-        if nm in('plaszcz','kurtka') and typ!='gon' and co in('boh','org'):
-            top=j['pel'].z+.03; L1=.3 if co=='org' else .28; arm=np.abs(ys)>.3; s=(P[:,2]<top)&~arm; a=(np.arctan2(P[:,1],P[:,0])/(2*np.pi)*NS)%NS; i0=np.floor(a).astype(int)%NS; fa=a-np.floor(a); fa=fa*fa*(3-2*fa)
+        if nm in('plaszcz','kurtka') and typ!='gon' and co in('boh','org','zar'):
+            top=j['pel'].z+.03; L1=PAS1.get(typ,.3 if co=='org' else .28); arm=np.abs(ys)>.3; s=(P[:,2]<top)&~arm; a=(np.arctan2(P[:,1],P[:,0])/(2*np.pi)*NS)%NS; i0=np.floor(a).astype(int)%NS; fa=a-np.floor(a); fa=fa*fa*(3-2*fa)
             dz=top-P[:,2]; b=np.clip(dz/.1,0,1); c=np.clip((dz-L1+.09)/.18,0,1); c=c*c*(3-2*c)
             if co in('boh','org'): f0=i0==0; f9=i0==NS-1; fa=np.where(f0,1.,np.where(f9,0.,fa))   # przód płaszcza jest rozcięty
             for ii in np.where(s)[0]:
@@ -97,8 +103,13 @@ def zrob(co):
     q=np.zeros(len(fi),dtype=[('p','<i2',3),('m','u1'),('b','u1'),('n','i1',4),('i','u1',4),('w','u1',4)]); q['p']=np.round(P[fi]*10000).clip(-32767,32767); q['m']=M_[fi]; q['b']=B[fi]; q['n'][:,:3]=np.round(N[fi]*127); q['i']=I[fi]; w=np.round(Wg[fi]*255).astype(int); w[:,0]+=255-w.sum(1); q['w']=w
     idx=iv.astype('<u2') if len(fi)<65536 else None; assert idx is not None
     return q.tobytes(),idx.tobytes(),len(fi),len(idx)
-if __name__=='__main__':
-    H={};b=b''
-    for c in (sys.argv[1].split(',') if len(sys.argv)>1 else TYPY):
-        v,i,nv,ni=zrob(c); H[c]=dict(v=len(b),nv=nv); b+=v; b+=b'\0'*(-len(b)%4); H[c]['i']=len(b); H[c]['ni']=ni; b+=i; b+=b'\0'*(-len(b)%4)
+def stary():
+    """gotowe modele z dysku: przy budowie wybranych typów reszta zostaje bez zmian"""
+    b=open('../ruch/modele.bin','rb').read(); h=json.load(open('../ruch/modele.json')); MAT.extend(h['mat']); return {k:(b[m['v']:m['v']+m['nv']*20],b[m['i']:m['i']+m['ni']*2],m['nv'],m['ni']) for k,m in h['m'].items()}
+if __name__=='__main__':   # python3 modele.py            wszystkie typy od zera
+    H={};b=b''             # python3 modele.py szp,plu    tylko podane, reszta zostaje
+    G=stary() if len(sys.argv)>1 else {}
+    for c in (sys.argv[1].split(',') if len(sys.argv)>1 else TYPY): G[c]=zrob(c)
+    for c in [t for t in TYPY if t in G]:
+        v,i,nv,ni=G[c]; H[c]=dict(v=len(b),nv=nv); b+=v; b+=b'\0'*(-len(b)%4); H[c]['i']=len(b); H[c]['ni']=ni; b+=i; b+=b'\0'*(-len(b)%4)
     open('../ruch/modele.bin','wb').write(b); json.dump(dict(mat=MAT,m=H,kosci=KO,paski=NS),open('../ruch/modele.json','w')); print(len(b),MAT)

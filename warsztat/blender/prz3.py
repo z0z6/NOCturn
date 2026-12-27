@@ -115,7 +115,7 @@ def klatka3(s,Z,f,out):
         for a in DESZCZ: a[0].location.z-=600; a[1].location.z-=600
     for inp,v in NODY: inp.default_value=R_@v
     u=sm(.8,T-1.2,t); a,b=(WY[4],WY5) if KT=='P4' else (WY5,WY6); Z['S'].rotation_euler=(R_@V((-.72,.4,-.62))).to_track_quat('-Z','Y').to_euler(); Z['W'].data.energy=a+(b-a)*u; Z['W'].rotation_euler=(R_@V((.1,.85,-.5))).to_track_quat('-Z','Y').to_euler()
-    przed=set(D.objects); ptaki3(tau); bryzgi(tau,Z['K']); smieci(tau); bez_swiatla(); s.render.filepath=f'{out}/{f:04d}.png'; q=time.time(); bpy.ops.render.render(write_still=True); print('KL',f,round(time.time()-q,1),flush=True); U2.czysc(set(D.objects)-przed)
+    przed=set(D.objects); ptaki3(tau); bryzgi(tau,Z['K']); smieci(tau); bez_swiatla(); s.render.resolution_percentage=rozmiar(f,NF); s.render.filepath=f'{out}/{f:04d}.png'; q=time.time(); bpy.ops.render.render(write_still=True); print('KL',f,round(time.time()-q,1),flush=True); U2.czysc(set(D.objects)-przed)
 if __name__=='__main__':
     out=sys.argv[2]; os.makedirs(out,exist_ok=True); q=sys.argv[3]; w=int(sys.argv[4]) if len(sys.argv)>4 else 1600; fr=list(range(*map(int,q.split(':')))) if ':' in q else [int(x) for x in q.split(',')]; fr=[f for f in fr if f<NF and not os.path.exists(f'{out}/{f:04d}.png')]
     if fr:

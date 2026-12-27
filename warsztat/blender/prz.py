@@ -42,7 +42,7 @@ def pociag():
     g=Geo(); a=toon('wagon',.06); dk=toon('ciemny',.05); tr=toon('listwa',.7); y=0
     for w in range(2):
         g.box(a,XH-4.95,y,5.98,2.0,10.2,2.5); g.box(dk,XH-4.85,y+.2,8.48,1.8,9.8,.18); g.box(tr,XH-4.97,y,6.75,2.04,10.2,.07); g.box(dk,XH-4.8,y+.6,5.7,1.7,2.2,.3); g.box(dk,XH-4.8,y+7.4,5.7,1.7,2.2,.3)
-        for k in range(7): g.box(MT['okno'],XH-2.95,y+.55+k*1.36,7.05,.03,1.05,.95); g.box(MT['okno'],XH-4.98,y+.55+k*1.36,7.05,.03,1.05,.95)
+        for xx in(XH-2.95,XH-4.99): g.box(dk,xx,y+.3,6.98,.04,9.6,1.1); [g.box(MT['okno'],xx-.01,y+.5+k*1.55,7.08,.06,1.3,.9) for k in range(6)]; g.box(MT['cyan'],xx-.01,y+.4,6.2,.06,9.4,.09)
         y+=10.5
     g.box(MT['okno'],XH-4.7,y-.32,7.0,.7,.05,1.0); g.box(MT['okno'],XH-3.8,y-.32,7.0,.7,.05,1.0); [g.rod(MT['okno'],(XH-3.95+s,y-.33,6.4),(XH-3.95+s,y-.25,6.4),.16,12) for s in(-.6,.6)]
     return g.out()
@@ -77,6 +77,9 @@ def bryzgi(tau,K):
         if du:
             r=.12+1.5*u; N_=28; g.add(MT['okno'],[(p.x+cos(2*pi*k/N_)*l,p.y+sin(2*pi*k/N_)*l,.006) for l in(r,r+.035*(1-u/.55)) for k in range(N_)],[(k,(k+1)%N_,N_+(k+1)%N_,N_+k) for k in range(N_)])
     return g.out()
+SRO=int(os.environ.get('SRODEK','100'))   # środek ujęcia można liczyć w mniejszym rozmiarze (procenty); końce, które stykają się z grą, są zawsze w pełnym
+def rozmiar(f,n):
+    d=min(max(0,(f-8)/26),max(0,(n-10-f)/28),1); return round(100+(SRO-100)*d)
 def scena(smp=6,w=1600,h=800):
     s=zbuduj(smp); s.render.film_transparent=False; s.render.image_settings.color_mode='RGB'; s.render.resolution_x=w; s.render.resolution_y=h; niebo()
     U2.mats=mat_boh; ob=U2.Obsada('aP',ME[0],D.collections.new('bohater_k'))
@@ -104,7 +107,7 @@ def klatka(s,Z,f,out):
     for inp,v in NODY: inp.default_value=R_@v
     Z['S'].rotation_euler=(R_@V((-.72,.4,-.62))).to_track_quat('-Z','Y').to_euler(); Z['W'].data.energy=WYP*gl((f/FPS-.3)/1.2); Z['W'].rotation_euler=(R_@V((.1,.85,-.5))).to_track_quat('-Z','Y').to_euler()
     for o in Z['PO']: o.location=(0,-6+30*(tau-.95),0 if tau>.8 else -60)
-    przed=set(D.objects); ptaki(tau); bryzgi(tau,Z['K']); bez_swiatla(); s.render.filepath=f'{out}/{f:04d}.png'; a=time.time(); bpy.ops.render.render(write_still=True); print('KL',f,round(time.time()-a,1),flush=True); U2.czysc(set(D.objects)-przed)
+    przed=set(D.objects); ptaki(tau); bryzgi(tau,Z['K']); bez_swiatla(); s.render.resolution_percentage=rozmiar(f,NF); s.render.filepath=f'{out}/{f:04d}.png'; a=time.time(); bpy.ops.render.render(write_still=True); print('KL',f,round(time.time()-a,1),flush=True); U2.czysc(set(D.objects)-przed)
 if __name__=='__main__':
     out=sys.argv[1]; os.makedirs(out,exist_ok=True); q=sys.argv[2]; fr=list(range(*map(int,q.split(':')))) if ':' in q else [int(x) for x in q.split(',')]; w=int(sys.argv[3]) if len(sys.argv)>3 else 1600; fr=[f for f in fr if not os.path.exists(f'{out}/{f:04d}.png')]
     if fr:

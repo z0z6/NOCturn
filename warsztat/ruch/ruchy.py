@@ -87,8 +87,12 @@ def krz(k,N):
     if np.isscalar(k): return np.full(N,float(k))
     t,v=zip(*k); T=np.arange(N)/60; return PC(np.array(t,float),np.array(v,float))(np.clip(T,t[0],t[-1]))
 _baz={}
-def stoj(q,baza,ugnij,nap):
+def stoj(q,baza,ugnij,nap,roz=1):
     """stopy przyklejone do ziemi w szerokim wykroku, biodra skręcają się i przenoszą ciężar, kolana dobiera kinematyka odwrotna"""
+    if baza=='front' and baza not in _baz:   # szeroki rozkrok przodem: stopy na boki, palce na zewnątrz
+        p=np.zeros((21,4)); p[:,0]=1
+        for b,u in((15,.62),(16,.62),(19,-.62),(20,-.62)): p[b]=yq(u)
+        _baz[baza]=(p,np.array([.06,.43,-.83]),np.array([.06,-.43,-.83]))
     if baza not in _baz:
         a,f=baza; p=dane(a)[0][f:f+1]; J=fk(p)[0]; v=J[15]-J[19]; yw=-np.arctan2(v[1],v[0])*.75; p=mul(np.broadcast_to(yq(yw),p.shape),p).copy()
         for b in(15,16): fw=rot(p[:,b],np.array([1.,0,0])); g=fw.copy(); g[:,2]=0; p[:,b]=mul(mini(fw,g),p[:,b])
@@ -97,7 +101,7 @@ def stoj(q,baza,ugnij,nap):
     p,AL,AR=_baz[baza]; q=q.copy(); N=len(q); d=krz(ugnij,N); nx=krz(nap or 0,N); dol=min(AL[2]-.08,AR[2]-.09)
     J=fk(q)
     for h,k,a,t,A0 in((13,14,15,16,AL),(17,18,19,20,AR)):
-        q[:,a]=p[a]; q[:,t]=p[t]; H=J[:,h]; A=np.broadcast_to(A0,(N,3)).copy(); A[:,0]-=nx+.08; A[:,2]+=d; l1=np.linalg.norm(JT[k]-JT[h]); l2=np.linalg.norm(JT[a]-JT[k]); D=A-H; L=np.linalg.norm(D,axis=1); L=np.clip(L,.3,l1+l2-.006); n=D/np.linalg.norm(D,axis=1,keepdims=True)
+        q[:,a]=p[a]; q[:,t]=p[t]; H=J[:,h]; A=np.broadcast_to(A0*[roz,1,1],(N,3)).copy(); A[:,0]-=nx+.08; A[:,2]+=d; l1=np.linalg.norm(JT[k]-JT[h]); l2=np.linalg.norm(JT[a]-JT[k]); D=A-H; L=np.linalg.norm(D,axis=1); L=np.clip(L,.3,l1+l2-.006); n=D/np.linalg.norm(D,axis=1,keepdims=True)
         fw=np.broadcast_to(rot(p[a][None],np.array([1.,0,0])),(N,3))*[1,1,0]+[.25,0,0]; pv=fw-(fw*n).sum(1,keepdims=True)*n; pv/=np.linalg.norm(pv,axis=1,keepdims=True); x=(l1**2-l2**2+L**2)/(2*L); y=np.sqrt(np.maximum(1e-6,l1**2-x**2)); K2=H+n*x[:,None]+pv*y[:,None]; A2=H+n*L[:,None]
         for b,o0,cel in((h,JT[k]-JT[h],K2-H),(k,JT[a]-JT[k],A2-K2)):
             fx=norm(np.concatenate([np.zeros((N,1)),np.cross(cel/np.linalg.norm(cel,axis=1,keepdims=True)*-1,np.cross(pv,cel))],1))[:,1:]   # przód kości w płaszczyźnie kolana
@@ -133,7 +137,7 @@ def styl(q,prze,ramie,pochyl):
         w=okno(t0,t1,.05)[:,None]; d=np.array(d,float); d/=np.linalg.norm(d); f0=np.array([0,1. if st=='l' else -1.,0]); tq=np.r_[1+f0@d,np.cross(f0,d)]; tq/=np.linalg.norm(tq)
         for c in((6,7,8) if st=='l' else (10,11,12)): sg=np.sign((q[:,c]*tq).sum(-1,keepdims=True)); sg[sg==0]=1; q[:,c]=norm(q[:,c]*(1-w)+tq*sg*w)
     return q
-def dodaj(n,a,warp=None,pet=None,cel=None,lu=False,pow_=0,yaw=None,ruch=1,gl=1.2,prze=1,ramie=None,pochyl=None,dol=None,ugnij=0,wzrok=0,lean=0,baza=None,nap=None,wolno=1):
+def dodaj(n,a,warp=None,pet=None,cel=None,lu=False,pow_=0,yaw=None,ruch=1,gl=1.2,prze=1,ramie=None,pochyl=None,dol=None,ugnij=0,wzrok=0,lean=0,baza=None,nap=None,wolno=1,roz=1):
     """warp: [(czas, klatka)], pet: (od,do) pętla, cel: (ręka,klatka) kierunek ciosu, pow_: ruch w powietrzu"""
     Q,R,low=dane(a,lu)
     if gl: Q=norm(GF(ciag(Q),gl,axis=0)); R=GF(R,gl,axis=0)
@@ -152,13 +156,51 @@ def dodaj(n,a,warp=None,pet=None,cel=None,lu=False,pow_=0,yaw=None,ruch=1,gl=1.2
         else: v=rot(q[:,0],np.array([1.,0,0])).mean(0)
         yw=-np.arctan2(v[1],v[0])
     else: yw=yaw
-    Y=yq(yw); q=mul(np.broadcast_to(Y,q.shape),q); r=rot(np.broadcast_to(Y,(len(r),4)),r); q=styl(q,prze,ramie,pochyl); q=nogi(q,dol) if dol else q; q=pion(q,lean,wzrok); q=stoj(q,baza,ugnij,nap) if baza else przysiad(q,ugnij) if ugnij else q; mn=najn(q)
+    Y=yq(yw); q=mul(np.broadcast_to(Y,q.shape),q); r=rot(np.broadcast_to(Y,(len(r),4)),r); q=styl(q,prze,ramie,pochyl); q=nogi(q,dol) if dol else q; q=pion(q,lean,wzrok); q=stoj(q,baza,ugnij,nap,roz) if baza else przysiad(q,ugnij) if ugnij else q; mn=najn(q)
     if pow_: hz=np.full(len(q),.98)
     else:
         l=GF(probka(low[:,None],f)[:,0],1.5); l0=np.percentile(l,8); hz=GF(-mn+np.clip(l-l0-.015,0,9)*1.15,1.2)
     x=(r[:,0]-r[0,0])*1.15; v=(r[-1,0]-r[0,0])/(len(r)/60)*1.15
     OUT[n]=dict(q=q,z=hz,x=x if not pet else np.zeros(len(q)),n=len(q),v=round(float(v),2),p=1 if pet else 0)
 def pet(n,a,z0,z1,d0,d1,**k): b=petla(a,z0,z1,d0,d1); print(n,b); dodaj(n,a,pet=b[1:],**k)
+def kiwnij(n,src,T,kat,kosci=((0,.25),(1,.7)),p=0,dz=None):
+    """nowy ruch z gotowej pętli: tułów wychyla się według krzywej kat [(czas, kąt)], nogi zostają"""
+    o=OUT[src]; N=int(round(T*60))+1; q=probka(np.concatenate([o['q'],o['q'],o['q'],o['q'][:2]]),np.arange(N)*1.); k=krz(kat,N)
+    for c,u in list(kosci)+[(c,1.) for c in range(2,13)]: q[:,c]=mul(quat(1,k*u),q[:,c])
+    J0=fk(o['q'][:1])[0]; z=probka(np.concatenate([o['z'],o['z'],o['z'],o['z'][:2]])[:,None],np.arange(N)*1.)[:,0]
+    OUT[n]=dict(q=norm(GF(ciag(q),1.,axis=0)),z=z+(krz(dz,N) if dz else 0),x=np.zeros(N),n=N,v=0.,p=p)
+def frakcje():
+    """nowe ruchy: postawy strzeleckie bohatera, mutanci TANT, Zarządcy w powietrzu, szarża Tarana"""
+    BZ=('14_03',2467)
+    # strzał z jednej ręki: długi, niski wykrok, ciężar na przedniej nodze, krótki odrzut; ręce ustawia gra
+    dodaj('strzal','14_01',[(0,632),(.16,653),(.4,658),(.62,664)],cel=('r',655),ugnij=[(0,.15),(.12,.24),(.2,.2),(.27,.24),(.62,.17)],nap=[(0,.02),(.14,.1),(.2,-.03),(.34,.04),(.62,.05)],baza=BZ,roz=1.22,wzrok=.85,lean=.14)
+    # strzał w obie strony: przodem, stopy szeroko, biodra nisko
+    dodaj('strzal2','77_02',[(0,330),(.8,370)],gl=6,ugnij=[(0,.03),(.14,.2),(.22,.15),(.32,.21),(.8,.15)],baza='front',wzrok=.35,lean=.03)
+    dodaj('strzalp','16_05',[(0,176),(.6,186)],pow_=1,wzrok=.7,lean=.1); OUT['strzalp']['q']=podkul(OUT['strzalp']['q'],[(0,.75),(.6,.6)],(.2,-.12),(-.42,-.5))
+    dodaj('strzalp2','77_02',[(0,330),(.7,365)],gl=6,pow_=1,ugnij=.28,baza='front',wzrok=.35,lean=.04); OUT['strzalp2']['z'][:]=.98
+    # TANT: zgarbieni, ręce zwisają, ciągle się kołyszą
+    D=1.5; dodaj('g_tan','77_02',pet=(330,510),wolno=1.0,gl=20,ugnij=[(i*D/12,.2+.03*np.cos(i/12*4*np.pi)) for i in range(13)],nap=[(i*D/12,.05*np.sin(i/12*2*np.pi)) for i in range(13)],wzrok=.9,lean=.5,baza=BZ,roz=1.05)
+    OUT['g_tan'].update(z=GF(-najn(OUT['g_tan']['q']),6,mode='wrap')); N=OUT['g_tan']['n']; f=np.sin(np.arange(N)/N*2*np.pi)
+    for c in range(1,13): OUT['g_tan']['q'][:,c]=mul(quat(0,.07*f*(1 if c<3 else 1.4)),OUT['g_tan']['q'][:,c])
+    pet('i_tan','104_28',150,420,110,190,ruch=2,ugnij=.17); o=OUT['i_tan']; G=OUT['g_tan']; N=o['n']; g=probka(G['q'],np.arange(N)/N*(G['n']-1)*.98); w=(np.arange(N)/N)[:,None,None]**3; sg=np.sign((g*g[:1]).sum(-1,keepdims=True)); sg[sg==0]=1; g=norm(g*(1-w)+g[:1]*sg*w); t=.13*np.sin(np.arange(N)/N*2*np.pi)
+    for c in range(1,13): o['q'][:,c]=mul(quat(2,t),g[:,c])
+    o['z']=GF(-najn(o['q']),1.5,mode='wrap')
+    pet('bieg_t','127_06',10,172,76,100,ruch=2,wzrok=.85,lean=.46,ugnij=.06); pet('szarza','127_06',10,172,76,100,ruch=2,wzrok=.5,lean=.6,ugnij=.05)
+    U=lambda h,k: [(0,.2),(h*.6,.3),(h,.14),(h+.12,.22),(k,.2)]; V=lambda h,k: [(0,0),(h*.6,-.14),(h,.18),(h+.12,.2),(k,.02)]
+    dodaj('t1','14_01',[(0,2882),(.26,2899),(.42,2912),(.5,2919),(.62,2927),(.95,2942)],cel=('l',2916),prze=1.75,ugnij=U(.46,.95),nap=V(.46,.95),wzrok=.85,lean=.36,baza=BZ)
+    dodaj('t2','14_02',[(0,1756),(.3,1776),(.42,1787),(.5,1798),(.56,1804),(.72,1812),(1.05,1826)],cel=('r',1802),prze=1.7,ugnij=U(.52,1.05),nap=V(.52,1.05),wzrok=.85,lean=.34,baza=BZ,pochyl=[(.4,1.2,.22)])
+    H1=('14_01',[(0,2360),(.12,2374),(.2,2382),(.27,2389)],('l',2381)); H2=('14_03',[(0,2464),(.12,2478),(.2,2486),(.27,2493)],('r',2486)); H3=('14_03',[(0,2464),(.12,2478),(.2,2486),(.32,2494),(.62,2512)],('r',2486))
+    zlep('t3',[H1,H2,H1,H3],prze=1.55,ugnij=.2,nap=[(0,-.05),(.14,.09),(.27,.05)],wzrok=.85,lean=.38,baza=BZ)
+    dodaj('susm','49_04',[(0,146),(.12,165),(.4,190),(.8,206)],pow_=1,lean=.28,wzrok=.8)
+    kiwnij('pluj','g_tan',.95,[(0,0),(.34,-.62),(.46,-.6),(.56,.3),(.95,0)]); kiwnij('tr_tan','g_tan',.4,[(0,0),(.08,-.5),(.4,0)]); kiwnij('od_tan','g_tan',.42,[(0,0),(.12,.15),(.42,0)])
+    kiwnij('czarn','g_org',1.3,[(0,0),(.3,-.22),(.62,-.18),(.76,.16),(1.3,0)])
+    # Zarządcy: unoszą się nad ziemią, stopy wyciągnięte w dół
+    def wisi(n,src,w=1):
+        o=OUT[src]; q=o['q'].copy()
+        for (h,k,a,t),s in(((13,14,15,16),1),((17,18,19,20),-1)):
+            for c,u in((h,.06+.05*s),(k,.34+.09*s),(a,.95),(t,1.1)): q[:,c]=mul(quat(1,np.full(o['n'],u*w)),q[:,c])
+        OUT[n]=dict(q=ciag(q),z=o['z']+.02,x=o['x']*0,n=o['n'],v=0.,p=o['p'])
+    wisi('g_zar','poza'); kiwnij('czar','g_zar',1.3,[(0,0),(.3,-.24),(.62,-.2),(.76,.2),(1.3,0)]); kiwnij('tr_zar','g_zar',.4,[(0,0),(.08,-.45),(.4,0)]); kiwnij('od_zar','g_zar',.42,[(0,0),(.14,-.2),(.42,0)])
 def buduj():
     # przeciwnicy: spoczynek, trzy różne gardy, krok w gardzie, odskok, ciosy ze stopami na ziemi
     pet('chod','104_28',150,420,110,190,ruch=2); dodaj('stoi','77_02',pet=(204,590),wolno=1.6,gl=24,wzrok=.35); dodaj('stoi2','77_02',pet=(330,594),wolno=1.5,gl=26,wzrok=.5,ugnij=.035,lean=.05)
@@ -225,7 +267,7 @@ def buduj():
     for n in('pow','pow3','wznos'): OUT[n]['q']=podkul(OUT[n]['q'],[(0,.75),(.12,.85),(OUT[n]['n']/60,.8)],(.17,.0),(-.38,-.42))
     dodaj('laduj','79_01',[(0,334),(.06,346),(.13,354),(.55,372)],cel=('r',345),pochyl=[(-.2,.6,.3)],prze=1.2,dol=('135_05',598,.95))
 if __name__=='__main__':
-    buduj(); b=b'';M={}
+    buduj(); frakcje(); b=b'';M={}
     for n,o in OUT.items():
         q=ciag(o['q']); M[n]=dict(o=len(b),n=o['n'],v=o['v'],p=o['p']); b+=np.round(q*32767).astype('<i2').tobytes()+np.round(np.stack([o['z'],o['x']],1)*8000).astype('<i2').tobytes(); print(n,o['n'],o['v'],'z',o['z'].min().round(2),o['z'].max().round(2),'x',o['x'][-1].round(2))
     open('ruch.bin','wb').write(b); json.dump(dict(r=M,jt=JT.round(4).tolist(),pa=PA),open('ruch.json','w')); print(len(b))
