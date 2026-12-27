@@ -8,7 +8,7 @@ Z właścicielem rozmawiamy po polsku, prostymi słowami. Nazwy w kodzie też s�
 - Czerń, biel i szarości; kolor (cyjan `#00d2ff`, czerwień) tylko w energii i zagrożeniu.
 - Przewaga jasnych i pośrednich tonów, bogato zdetalizowane miejsca, paralaksa z suwakiem.
 - Ruch płynny, z nagrań; bohater łysy, w wąskich inteligentnych okularach i jasnym płaszczu z lekkim egzoszkieletem (szyny na rękach i nogach, segmenty na plecach), w walce z lekko pochyloną głową, w spoczynku wyprostowany i rozluźniony.
-- Ostrza bohatera są przedłużeniem przedramion: wysuwają się z prowadnic nad grzbietem dłoni (`egzo()` w `plaszcz_t.py`, w grze `tip` w `postacie.js`). Są lekko zakrzywione jak szabla i doginają się w zamachu: `gie` w `uklad()`, samo wygięcie robi shader (`uG`). Model ostrza jest prosty.
+- Ostrza bohatera są przedłużeniem przedramion: wysuwają się z prowadnic nad grzbietem dłoni (`egzo()` w `plaszcz_t.py`, w grze `tip` w `postacie.js`). Są zagięte ku wewnętrznej stronie dłoni jak sierp (krawędź tnąca od środka), żeby w ruchu zagarniały, i doginają się w zamachu: `gie` w `uklad()`, samo wygięcie robi shader (`uG`). Model ostrza jest prosty.
 - Miasto jest futurystyczne: panele, kapsuły, hologramy, pojazdy na poduszce, kolej magnetyczna (`jutro.py`). Bez cegieł, drabinek i kół.
 - Organizacja nosi fedory (nie kapelusze kowbojskie). Nie kopiujemy znanych postaci.
 

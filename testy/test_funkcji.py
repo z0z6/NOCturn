@@ -31,6 +31,7 @@ try:
         r=ev("sc(2,46,[['dron',3.2],['org',-3]],['wiazka2']);const[d,o]=stan.wr,a=d.hp,b=o.hp;bufor('wiazka');kr(16);return [a-d.hp,b-o.hp]"); ok('podwójna wiązka trafia po obu stronach',min(r)>0,r)
         # ---- ostrza
         r=ev("sc(0,20,[]);const c=stan.pl.c;stan.pl.bj=9;kr(40);const s=Math.min(...[0,2].map(i=>Math.hypot(c.gie[i],c.gie[i+1])));let m=0;bufor('cios');for(let i=0;i<24;i++){kr(1);m=Math.max(m,Math.hypot(c.gie[0],c.gie[1]),Math.hypot(c.gie[2],c.gie[3]))}rysuj();return [s,m]"); ok('ostrza zakrzywione w spoczynku i mocniej w ciosie',.06<r[0]<.16 and r[1]>r[0]*1.5,r)
+        r=ev("const o={a:'wir',t:0,nr:1,x:0,y:0,z:0,f:1,on:1,gr:0},c=new Cialo('boh');c.ost=1;for(let i=0;i<18;i++){o.t=i/60;c.krok(o,1/60)}return [...c.gie]"); ok('ostrza zaginają się ku dłoni i zagarniają',abs(r[0])<.01 and abs(r[2])<.01 and max(r[1],r[3])<-.12,r)
         # ---- frakcje
         r=ev("sc(0,30,[['lac',4],['org',2]]);const[l,o]=stan.wr,h=o.hp;trafienie(o,20,{});const a=h-o.hp;kr(20);l.hp=0;const h2=o.hp;trafienie(o,20,{});return [a,h2-o.hp]"); ok('Łącznik osłania sojusznika',r[0]<r[1]*.6,r)
         r=ev("sc(4,30,[['cen',3]]);const e=stan.wr[0];gra(e,'czar');e.o=0;kr(75);K.p=1;const x=stan.pl.x;kr(20);K.p=0;return [stan.pl.odw>0,stan.pl.x-x]"); ok('Cenzor odwraca kierunki',r[0] and r[1]<-.2,r)

@@ -113,11 +113,11 @@ def bohater_plaszcz(jasny=.165):
     w2=Body(); w2.v=[N+V((-.02,0,.02))]+[N+V((-.014+cos(2*pi*t/n)*.098-max(0,-cos(2*pi*t/n))**2*.03,sin(2*pi*t/n)*.1,.038+.05*max(0,-cos(2*pi*t/n))-.05*max(0,cos(2*pi*t/n)))) for t in range(n)]; w2.f=[(0,1+t,1+(t+1)%n) for t in range(n)]; w2.make('wnetrze',toon('podszewka',.02),W)
     t=Body(); [dlon(t,j,n) for n in'lr']; t.make('rekawice',toon('but',.05),W,.012,2)
     glowa_lysa(W,j['hd'],rotR(j)); okulary(W,j['hd'],rotR(j))
-    # ostrza: leżą w osi przedramienia, nad grzbietem dłoni; w grze chowają się w prowadnicy
+    # ostrza: leżą w osi przedramienia, nad grzbietem dłoni; w grze chowają się w prowadnicy. Klinga stoi pionowo, krawędź tnąca od strony dłoni (jak w sierpie)
     g=Body(); e=Body(); Zz=V((0,0,1)); X=V((1,0,0))
     for n in'lr':
         w,d=j[n+'w'],j[n+'d']; o=w+Zz*.0705-d*.1; pr_=[(0,.0185),(.1,.0195)]+[(.1+.05*q,.0195+.0065*sin(pi*q/12)) for q in range(1,11)]+[(.65,.0215),(.69,.0175),(.73,.0115),(.76,.0055),(.78,.0)]; i=len(g.v)
-        for l,a in pr_: g.v+=[o+d*l+X*a,o+d*l+Zz*.0062*(a/.02),o+d*l-X*a*(.9 if l<.7 else .4),o+d*l-Zz*.0062*(a/.02)]
+        for l,a in pr_: g.v+=[o+d*l-Zz*a,o+d*l+X*.0062*(a/.02),o+d*l+Zz*a*(.9 if l<.7 else .4),o+d*l-X*.0062*(a/.02)]
         g.f+=[(i+3,i+2,i+1,i)]+[(i+q*4+a,i+q*4+(a+1)%4,i+(q+1)*4+(a+1)%4,i+(q+1)*4+a) for q in range(len(pr_)-1) for a in range(4)]
-        for a,c in zip(pr_,pr_[1:]): e.limb(o+d*a[0]+X*a[1],o+d*c[0]+X*c[1],[(0,.0032),(1,.0032 if c[1] else .0012)])
+        for a,c in zip(pr_,pr_[1:]): e.limb(o+d*a[0]-Zz*a[1],o+d*c[0]-Zz*c[1],[(0,.0032),(1,.0032 if c[1] else .0012)])
     g.make('ostrza',toon('stal',.95,size=.99),W,shade=False); e.make('krawedz',D.materials['cyanj'],W)
