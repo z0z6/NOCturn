@@ -19,13 +19,15 @@ function gosciem(){const d=SKLAD.czytaj();wejdz(d.konta[GOSC]||noweKonto(GOSC,'G
 function usunKonto(id){const d=SKLAD.czytaj();delete d.konta[id];if(d.ost==id)d.ost=null;SKLAD.pisz();if(konto?.id==id)gosciem()}
 /* ---------- migawka gry ---------- */
 /* w czasie walki zapisuje się początek fali, poza walką dokładne miejsce */
-function migawka(){const s=stan,p=s.pl,w=s.wr.some(e=>e.hp>0)&&s.pkt,b=w?s.pkt:{x:p.x,f:s.fala,po:POZ.indexOf(PO),pk:s.pk,hp:p.hp,en:p.en,pok:s.pok,czas:s.czas};
+function migawka(){const s=stan,p=s.pl,w=s.wr.some(e=>e.hp>0)&&s.pkt,b=w?s.pkt:{x:p.x,f:s.fala,po:ETAP,pk:s.pk,hp:p.hp,en:p.en,pok:s.pok,czas:s.czas};
   let im='';try{const c=document.createElement('canvas');c.width=192;c.height=108;const q=c.getContext('2d'),k=max(192/cv.width,108/cv.height);q.drawImage(cv,(192-cv.width*k)/2,(108-cv.height*k)*.8,cv.width*k,cv.height*k);im=c.toDataURL('image/jpeg',.6)}catch{}
-  return{v:1,kiedy:Date.now(),po:b.po,f:b.f,wyb:w?b.f:s.wyb,x:+(+b.x).toFixed(2),pk:[...b.pk],hp:Math.round(b.hp??100),en:Math.round(b.en??100),pok:b.pok??s.pok,czas:Math.round(b.czas??s.czas),im}}
-const poprawny=z=>z&&z.v==1&&POZ[z.po]&&Number.isFinite(z.x)&&Number.isFinite(z.f)&&Array.isArray(z.pk);
-const moznaZapisac=()=>stan&&konto&&!demo&&stan.pl.hp>0&&!stan.koniec&&(tryb=='gra'||tryb=='wybor');
+  return{v:2,wie:WIE,kiedy:Date.now(),po:b.po,f:b.f,wyb:w?b.f:s.wyb,x:+(+b.x).toFixed(2),pk:[...b.pk],hp:Math.round(b.hp??100),en:Math.round(b.en??100),pok:b.pok??s.pok,czas:Math.round(b.czas??s.czas),im}}
+/* zapisy sprzed rozdziałów (v1) pamiętały numer poziomu: pięć pierwszych to dzisiejszy rozdział 1, Most to koniec rozdziału 2 */
+const nowszy=z=>{if(z?.v==1){z.v=2;z.po=z.po==5?9:z.po|0;z.wie=z.po>4?[...NAJ]:null}return z};
+const poprawny=z=>nowszy(z)&&z.v==2&&ETAPY[z.po]&&(z.wie==null||NAJ.every(k=>z.wie.includes?.(k)))&&Number.isFinite(z.x)&&Number.isFinite(z.f)&&Array.isArray(z.pk);
+const moznaZapisac=()=>stan&&konto&&!demo&&stan.pl.hp>0&&!stan.grom&&(tryb=='gra'||tryb=='wybor');
 function autozapis(cicho){if(!moznaZapisac()||!konto.ust.auto)return;const z=migawka(),a=konto.auto;if(a&&a.nr!=stan.nr)konto.auto0=a;z.nr=stan.nr;konto.auto=z;rekordy();if(!cicho)dymek(SKLAD.trwale?'Zapisano':'Zapis tylko do zamknięcia karty')}
-function rekordy(kon){if(!konto)return;const r=konto.rek;r.poziom=max(r.poziom,POZ.indexOf(PO));r.pok=max(r.pok,stan.pok);if(kon){r.ukonczen++;r.czas=r.czas?min(r.czas,Math.round(stan.czas)):Math.round(stan.czas);konto.auto=null}konto.ciosy=[...poznane];konto.rady=Object.keys(RADY).filter(k=>RADY[k][1]);konto.ost=Date.now();SKLAD.pisz()}
+function rekordy(kon){if(!konto)return;const r=konto.rek;r.poziom=max(r.poziom,ETAP);r.pok=max(r.pok,stan.pok);if(kon){r.ukonczen++;r.czas=r.czas?min(r.czas,Math.round(stan.czas)):Math.round(stan.czas);konto.auto=null}konto.ciosy=[...poznane];konto.rady=Object.keys(RADY).filter(k=>RADY[k][1]);konto.ost=Date.now();SKLAD.pisz()}
 function zapiszSlot(i){if(!moznaZapisac())return;const z=migawka();z.nr=stan.nr;konto.sloty[i]=z;rekordy();dymek('Zapisano w miejscu '+(i+1))}
 function wczytajZapis(z){if(!poprawny(z)){dymek('Tego zapisu nie da się odczytać');return}audio();zamknijOkna();graj({...z,pk:z.pk.filter(k=>PERKI[k])});dymek('Wczytano')}
 let dyT=0;function dymek(t){const d=$('dy');d.textContent=t;d.classList.add('on');clearTimeout(dyT);dyT=setTimeout(()=>d.classList.remove('on'),1700)}
@@ -34,12 +36,12 @@ let dyT=0;function dymek(t){const d=$('dy');d.textContent=t;d.classList.add('on'
 const W_CLAUDE=!!globalThis.claude;
 async function doPliku(){const k={...konto,pin:null},t=JSON.stringify({gra:'NOCturn',v:1,konto:k});if(W_CLAUDE){try{await navigator.clipboard.writeText(t);dymek('Zapis skopiowany do schowka')}catch{dymek('Nie udało się skopiować')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='NOCturn-'+(konto.imie.replace(/[^\p{L}\d_-]+/gu,'_')||'gracz')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-async function zPliku(f){try{const o=JSON.parse(await f.text()),k=o?.konto;if(o?.gra!='NOCturn'||!k||typeof k.imie!='string')throw 0;const d=SKLAD.czytaj(),b=noweKonto('g'+Date.now().toString(36),k.imie.slice(0,20)),zp=z=>poprawny(z)?{v:1,kiedy:+z.kiedy||Date.now(),po:z.po,f:z.f,wyb:+z.wyb||0,x:z.x,pk:z.pk.filter(q=>PERKI[q]),hp:clamp(+z.hp||100,1,100),en:clamp(+z.en||0,0,100),pok:+z.pok||0,czas:+z.czas||0,im:/^data:image\/jpeg;base64,[\w+/=]+$/.test(z.im)?z.im:''}:null;
-    let n=2,im=b.imie;while(Object.values(d.konta).some(q=>q.imie.toLowerCase()==b.imie.toLowerCase()))b.imie=im.slice(0,16)+' '+n++;b.auto=zp(k.auto);b.auto0=zp(k.auto0);b.sloty=Array.from({length:SLOTY},(_,i)=>zp(k.sloty?.[i]));for(const q in b.rek)b.rek[q]=max(0,+k.rek?.[q]||0);b.rek.poziom=min(b.rek.poziom,POZ.length-1);b.ust.gleb=clamp(+k.ust?.gleb||1,0,1.6);b.ciosy=LISTA.map(l=>l[0]).filter(c=>k.ciosy?.includes?.(c));b.rady=Object.keys(RADY).filter(c=>k.rady?.includes?.(c));wejdz(b);return''}catch{return'To nie jest plik zapisu NOCturn.'}}
+async function zPliku(f){try{const o=JSON.parse(await f.text()),k=o?.konto;if(o?.gra!='NOCturn'||!k||typeof k.imie!='string')throw 0;const d=SKLAD.czytaj(),b=noweKonto('g'+Date.now().toString(36),k.imie.slice(0,20)),zp=z=>poprawny(z)?{v:2,wie:z.wie||null,kiedy:+z.kiedy||Date.now(),po:z.po,f:z.f,wyb:+z.wyb||0,x:z.x,pk:z.pk.filter(q=>PERKI[q]),hp:clamp(+z.hp||100,1,100),en:clamp(+z.en||0,0,100),pok:+z.pok||0,czas:+z.czas||0,im:/^data:image\/jpeg;base64,[\w+/=]+$/.test(z.im)?z.im:''}:null;
+    let n=2,im=b.imie;while(Object.values(d.konta).some(q=>q.imie.toLowerCase()==b.imie.toLowerCase()))b.imie=im.slice(0,16)+' '+n++;b.auto=zp(k.auto);b.auto0=zp(k.auto0);b.sloty=Array.from({length:SLOTY},(_,i)=>zp(k.sloty?.[i]));for(const q in b.rek)b.rek[q]=max(0,+k.rek?.[q]||0);b.rek.poziom=min(b.rek.poziom,ILE-1);b.ust.gleb=clamp(+k.ust?.gleb||1,0,1.6);b.ciosy=LISTA.map(l=>l[0]).filter(c=>k.ciosy?.includes?.(c));b.rady=Object.keys(RADY).filter(c=>k.rady?.includes?.(c));wejdz(b);return''}catch{return'To nie jest plik zapisu NOCturn.'}}
 /* ---------- okna ---------- */
-const nazwaP=i=>POZ[i].n||'Ulica',czasT=s=>floor(s/60)+' min '+String(floor(s%60)).padStart(2,'0')+' s',kiedyT=t=>new Date(t).toLocaleString('pl-PL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const nazwaP=i=>nazwaR(ETAPY[i].r)+', '+(ETAPY[i].j+1)+'. '+(ETAPY[i].m==6?'Dach':POZ[ETAPY[i].m].n||'Ulica'),ileFal=i=>POZ[ETAPY[i].m].fale.length,czasT=s=>floor(s/60)+' min '+String(floor(s%60)).padStart(2,'0')+' s',kiedyT=t=>new Date(t).toLocaleString('pl-PL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const el=(t,k,x)=>{const e=document.createElement(t);if(k)e.className=k;if(x!=null)e.textContent=x;return e};
-const opisZ=z=>nazwaP(z.po)+(z.f>=POZ[z.po].fale.length?', po walce':', fala '+(z.f+1)+' z '+POZ[z.po].fale.length);
+const opisZ=z=>nazwaP(z.po)+(z.f>=ileFal(z.po)?', po walce':', fala '+(z.f+1)+' z '+ileFal(z.po));
 function kartaZ(t,z,akcje){const k=el('li',z?'':'pusty'),o=el('div','ob');if(z?.im)o.style.backgroundImage=`url(${z.im})`;const d=el('div','op');d.append(el('small','',t),el('b','',z?opisZ(z):'Puste miejsce'));if(z)d.append(el('span','',kiedyT(z.kiedy)+' · '+czasT(z.czas)+' · wspomnienia: '+z.pk.length));const a=el('div','ak');for(const[n,f,g]of akcje)if(f){const b=el('button',g?'gl':'',n);b.onclick=()=>f(b);a.append(b)}k.append(o,d,a);return k}
 const pewne=(n,f)=>b=>{if(b.dataset.p)f();else{b.dataset.p=1;b.textContent=n;setTimeout(()=>{if(b.isConnected){delete b.dataset.p;oknoZapisu(1)}},3500)}};
 function oknoZapisu(o=1){if(o&&!konto)gosciem();$('zp').hidden=!o;if(!o){document.activeElement?.blur?.();return}$('op').hidden=$('ko').hidden=$('kt').hidden=true;for(const q in K)K[q]=0;const m=moznaZapisac(),L=$('zl');L.textContent='';
@@ -55,7 +57,7 @@ function oknoKont(o=1){$('kt').hidden=!o;if(!o){document.activeElement?.blur?.()
 /* zmiana gracza w trakcie gry wraca na ekran tytułowy, żeby zapis jednego nie trafił do drugiego */
 function zmienionoKonto(){oknoKont(0);if(tryb!='wstep')doTytulu();menu();dymek('Cześć, '+konto.imie)}
 function zamknijOkna(){$('zp').hidden=$('kt').hidden=true}
-function doTytulu(){if(pr){pr=null;VP.pause()}document.body.classList.remove('kino');tryb='wstep';for(const i of['pa','op','wy','ko','zp','kt'])$(i).hidden=true;$('ek').hidden=$('ty').hidden=$('tx').hidden=false;$('ek').style.display='';$('vi').hidden=$('dal').hidden=true;menu()}
+function doTytulu(){if(pr){pr=null;VP.pause()}document.body.classList.remove('kino');tryb='wstep';for(const i of['pa','op','wy','ko','zp','kt','rd','ww','kr','vw','pw','kx'])$(i).hidden=true;$('ek').hidden=$('ty').hidden=$('tx').hidden=false;$('ek').style.display='';$('vi').hidden=$('dal').hidden=true;menu()}
 function menu(){if(!konto||!$('st'))return;const z=poprawny(konto.auto)?konto.auto:null;$('s0').hidden=!z;$('s0i').textContent=z?opisZ(z):'';$('s1').classList.toggle('gl',!z);$('s2').textContent=bezF?'Zagraj':z?'Nowa gra':'Od razu do walki';$('s3').hidden=!z&&!konto.sloty.some(Boolean);$('s4').textContent=konto.id==GOSC?'Załóż konto':'Gracz: '+konto.imie;$('kk').textContent=konto.id==GOSC?'Konto gracza':'Gracz: '+konto.imie}
 let bezF=false;
 $('s0').onclick=()=>wczytajZapis(konto.auto);$('s3').onclick=()=>oknoZapisu();$('s4').onclick=$('kk').onclick=()=>oknoKont();$('zb').onclick=()=>oknoZapisu($('zp').hidden);$('zz').onclick=()=>oknoZapisu(0);$('kw').onclick=()=>oknoKont(0);$('zk').onclick=()=>oknoKont();$('ze').onclick=doPliku;
@@ -67,7 +69,7 @@ $('kg').onclick=()=>{gosciem();zmienionoKonto()};
 $('kf').onsubmit=async e=>{e.preventDefault();const b=$('kf').querySelector('button'),nowe=konto?.id==GOSC;b.disabled=true;const w=await zaloz($('kn').value,PIN_OK?$('kp2').value:'');b.disabled=false;$('kb2').textContent=w;if(!w){$('kn').value=$('kp2').value='';if(nowe&&tryb!='wstep'){oknoKont(0);menu();dymek('Cześć, '+konto.imie)}else zmienionoKonto()}};
 $('az').onchange=e=>{konto.ust.auto=e.target.checked;SKLAD.pisz()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase(),wPolu=e.target.tagName=='INPUT'&&e.target.type!='range';
-  if(k=='escape'&&(!$('zp').hidden||!$('kt').hidden)){e.stopImmediatePropagation();oknoZapisu(0);oknoKont(0)}else if(k=='p'&&!wPolu&&tryb=='gra'&&$('kt').hidden){e.preventDefault();oknoZapisu($('zp').hidden)}},true);
+  if(k=='escape'&&(!$('zp').hidden||!$('kt').hidden||!$('rd').hidden)){oknoRozdzialow(0);e.stopImmediatePropagation();oknoZapisu(0);oknoKont(0)}else if(k=='p'&&!wPolu&&tryb=='gra'&&$('kt').hidden){e.preventDefault();oknoZapisu($('zp').hidden)}},true);
 addEventListener('visibilitychange',()=>{if(document.hidden&&tryb=='gra')autozapis(1)});
 /* wywołuje ui.js, gdy ma już swoje przyciski */
 function startKont(){$('gl').addEventListener('change',()=>{if(konto){konto.ust.gleb=gleb;SKLAD.pisz()}});$('ci').addEventListener('click',()=>{if(konto){konto.ust.cisza=cisza;SKLAD.pisz()}});

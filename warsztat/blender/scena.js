@@ -1,6 +1,6 @@
 // choreografia filmu liczona tym samym silnikiem ruchu co gra; wynik: położenia wierzchołków dla Blendera
 const fs=require('fs'),vm=require('vm'),D=__dirname+'/../ruch/',G=__dirname+'/../../gra/';global.document={createElement:()=>({getContext:()=>null})};
-vm.runInThisContext('const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,smo=u=>u*u*(3-2*u);'+fs.readFileSync(G+'postacie.js','utf8')+';globalThis.E={Cialo,set(a,b,c,d){RU=a;MO=b;RB=c;NP=b.paski},dl:n=>dl(n)}');
+vm.runInThisContext('const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,smo=u=>u*u*(3-2*u);'+fs.readFileSync(G+'postacie.js','utf8')+';globalThis.E={Cialo,set(a,b,c,d){RU=a;MO=b;RB=c;NP=b.paski},dl:n=>dl(n),wiatr(v){WIATR=v}}');
 const ab=f=>{const b=fs.readFileSync(D+f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};const MO=JSON.parse(fs.readFileSync(D+'modele.json')),MB=ab('modele.bin');E.set(JSON.parse(fs.readFileSync(D+'ruch.json')),MO,new Int16Array(ab('ruch.bin')));
 function skora(c){const m=MO.m[c.k],v=new DataView(MB),o=new Float32Array(m.nv*6),M=c.M;for(let i=0;i<m.nv;i++){const a=m.v+i*20;let x=v.getInt16(a,1)/1e4,y=v.getInt16(a+2,1)/1e4,z=v.getInt16(a+4,1)/1e4;if(v.getUint8(a+7)){const s=Math.sign(y),B=c.ost*c.sk,d=Math.max(0,Math.abs(y)-.75)/.68,g=s>0?0:2,e=d*d*Math.min(1.5,B);y=s*(.75+(Math.abs(y)-.75)*B);x+=c.gie[g]*e;z+=c.gie[g+1]*e}const nx=v.getInt8(a+8)/127,ny=v.getInt8(a+9)/127,nz=v.getInt8(a+10)/127;for(let k=0;k<4;k++){const b=v.getUint8(a+12+k)*12,w=v.getUint8(a+16+k)/255;if(!w)continue;for(let r=0;r<3;r++){const q=b+r*4;o[i*6+r]+=w*(M[q]*x+M[q+1]*y+M[q+2]*z+M[q+3]);o[i*6+3+r]+=w*(M[q]*nx+M[q+1]*ny+M[q+2]*nz)}}}return o}
 const FPS=/^P/.test(process.argv[2])?30:24,out=process.argv[3];fs.mkdirSync(out,{recursive:true});
@@ -15,7 +15,18 @@ function tor2(D,s){const L=R3*Math.PI/2,c=Math.cos(D.h0),i=Math.sin(D.h0);let x=
   const BS=D.bs||9.99,H3=D.hh||4.806,e=.45,g=t=>t<=-e?0:t>=e?t:(t+e)*(t+e)/(4*e),rz=g(m-D.s0)-g(m-D.s0-BS);return{x,y,h,z:D.z0+D.up*H3*rz/BS,sch:clamp(Math.min((m-D.s0+.5)/1,(D.s0+BS+.5-m)/1),0,1),m}}
 const schody=(id,n,v,zw)=>{const D=DROGA[id];let sd=0,tp=0;return{n,czas:t=>{let a=0;const k=t/200;for(let i=0;i<200;i++)a+=zw((i+.5)*k)*k;return a},start(){const h=nowa('boh',D.p[0],D.p[1],1,'bieg',0),c=Math.cos(D.h0),i=Math.sin(D.h0);h.r=0;h.z=h.gr=D.z0;h.kier=D.h0-.24;for(let q=0;q<160;q++){const s=-4.95*(160-q)/60;h.x=D.p[0]+c*s;h.y=D.p[1]+i*s;h.t=-1.3027*(160-q)/60+8*E.dl('bieg');h.c.krok(h,1/60)}h.x=D.p[0];h.y=D.p[1];h.t=8*E.dl('bieg');h.c.krok(h,1/60);h.gotowe=1;h.D=D;return[h]},
   krok(L,t,dt){const h=L[0],w0=tor2(D,sd),vv=lerp(4.95,v,w0.sch);sd+=vv*dt;h.t+=dt*1.3027*vv/4.95;const a=tor2(D,sd),b=tor2(D,sd+.7),c=tor2(D,sd-.25);h.x=a.x;h.y=a.y;h.z=a.z;h.gr=a.z-.3*a.sch;const kr=(b.h+a.h*2+c.h)/4;h.kier=kr-.24;h.prz=-.24*D.dir*Math.sin(Math.min(1,Math.abs(b.h-c.h)*1.6)*Math.PI/2);h.poch=(D.up>0?.13:-.05)*a.sch;h.psi=kr;h.nach=D.up*(D.hh||H3)/(D.bs||BS)*a.sch;h.droga=sd;h.sch=a.sch}}};
+const KUC=.3;   // bohater na jednym kolanie
+
 const SC={
+/* ---- intro 2052/2057 ---- */
+ I4:{n:120,czas:T=>T,start(){const h=nowa('boh',-6.6,0,1,'kroczy',0);h.v=1.32;h.r=1.32/1.07;h.kier=0;return[h]},krok(L,t,dt){L[0].x+=L[0].v*dt;L[0].patrz=.03}},
+ I5:{n:72,czas:T=>T,start(){const h=nowa('boh',0,0,1,'stoi',.6);h.r=.6;h.kier=0;return[h]},krok(L,t,dt){L[0].patrz=lerp(-.16,.07,smo(clamp((t-.7)/.7,0,1)))}},
+ I7:{n:180,czas:T=>T,start(){const h=nowa('boh',0,0,1,'stoi',1.4);h.r=.5;h.kier=0;return[h]},krok(L,t,dt){const u=clamp((t-1.2)/4.8,0,1);E.wiatr(-1-9*u*u+1.6*Math.sin(t*9)*u);if(t>4.6&&!L[0].q){L[0].q=1;gra(L[0],'garda2',.1,.6)}}},
+ I10:{n:216,czas:T=>T,start(){const h=nowa('boh',1.2,-2.6,1,'spada',.1);h.r=.35;h.z=5.4;h.kier=-.15;return[h]},
+  krok(L,t,dt){const h=L[0];E.wiatr(-1.5+4*Math.max(0,1-Math.abs(t-1.35)*2));if(t<.6){h.z=5.4;return}if(!h.on2){h.vz=(h.vz||0)-15*dt;h.z+=h.vz*dt;if(h.z<=0){h.z=0;h.on2=t;gra(h,'wstaje',.03,.25)}}else h.r=t>5.2&&h.t<KUC?.12:h.t>.12&&h.t<KUC?.02:h.t>=KUC?.004:.25;h.patrz=lerp(0,.25,smo(clamp((t-4.6)/1.4,0,1)))}},
+ I12:{n:276,czas:T=>T,start(){const h=nowa('boh',0,0,1,'stoi',.3);h.r=.55;h.kier=0;return[h]},krok(L,t,dt){E.wiatr(-1.5);L[0].patrz=lerp(-.3,.04,smo(clamp((t-.5)/1.1,0,1)))+.03*Math.sin(t*1.1)}},
+ I14:{n:168,czas:T=>T,start(){const L=[];[['org',0,0,1.25],['zar',2.6,2.3,1.0],['cyb',.9,-2.3,1.2],['org',2.2,-4.1,1.2],['szp',4.4,.9,1.3],['por',3.4,4.3,1.15],['org',5.2,-1.6,1.2],['cien',5.6,3.2,1.15],['trn',6.8,-3.9,1.05],['cen',7.4,1.7,1.1],['por',8.2,-.5,1.1]].forEach(([k,x,y,v],i)=>{const o=nowa(k,x,y,-1,k=='zar'?'garda':'idzie',i*.31);o.v=v;o.r=k=='zar'?1:v/2.14;o.kier=Math.PI;if(k=='zar')o.z=o.gr=.25;L.push(o)});return L},krok(L,t,dt){E.wiatr(-2+Math.sin(t*2));for(const o of L){o.x-=o.v*dt;o.patrz=.02}}},
+ I15:{n:120,czas:T=>T,start(){const h=nowa('boh',4,-.12,1,'wstaje',KUC);h.r=.01;return[h]},krok(L,t,dt){const h=L[0];E.wiatr(-.8);if(t>1.5&&t<3.1)h.r=lerp(.01,.5,smo(clamp((t-1.5)/.6,0,1)));if(h.a=='wstaje'&&h.t>.62){gra(h,'stoi',0,1);h.r=1;h.c.tau=.2}}},
  P2:schody('P2',238,5.2,t=>1-.42*smo(clamp(Math.min((t-1.2)/.5,(3.0-t)/.7),0,1))),
  P3:schody('P3',208,5.1,t=>1-.42*smo(clamp(Math.min((t-1.5)/.5,(3.4-t)/.7),0,1))),
  P4:schody('P4',262,5.2,t=>1-.3*smo(clamp(Math.min((t-1.7)/.5,(3.6-t)/.7),0,1))),
